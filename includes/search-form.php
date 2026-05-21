@@ -51,6 +51,7 @@ class Search_Form {
 				'taxonomy' => 'category',
 				'field'    => 'slug',
 				'terms'    => array( $cat_slug ),
+				'include_children' => false,
 			);
 		}
 
