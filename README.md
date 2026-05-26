@@ -1,1 +1,0 @@
-# wsuwp-plugin-graduate-school

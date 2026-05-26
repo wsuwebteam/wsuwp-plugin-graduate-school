@@ -123,8 +123,9 @@ class Search_Results {
 	/**
 	 * Run the search query from $_GET parameters.
 	 *
-	 * Mirrors the strict taxonomy behavior the [gs_search_form] previously
-	 * applied via pre_get_posts on the native search page.
+	 * Builds a WP_Query that combines a free-text keyword with strict
+	 * category and tag taxonomy filters (AND'd together) and respects
+	 * the paged query var so /gs-search/page/N/ works.
 	 *
 	 * @return \WP_Query
 	 */
@@ -136,7 +137,7 @@ class Search_Results {
 
 		$args = array(
 			'post_status'    => 'publish',
-			'posts_per_page' => 2,
+			'posts_per_page' => 10,
 			'paged'          => $paged,
 			'no_found_rows'  => false,
 		);
@@ -172,6 +173,130 @@ class Search_Results {
 		}
 
 		return new \WP_Query( $args );
+	}
+
+	/**
+	 * Split a raw search keyword string into individual, trimmed parts.
+	 *
+	 * @param string $keyword Raw keyword(s) from $_GET['s'].
+	 * @return string[]
+	 */
+	public static function get_keyword_parts( $keyword ) {
+		$keyword = (string) $keyword;
+		if ( '' === trim( $keyword ) ) {
+			return array();
+		}
+
+		$parts = preg_split( '/\s+/', trim( $keyword ) );
+		$parts = array_filter( array_map( 'trim', (array) $parts ) );
+
+		return array_values( $parts );
+	}
+
+	/**
+	 * Build a case-insensitive regex pattern that matches any of the parts.
+	 *
+	 * @param string[] $keyword_parts Output of get_keyword_parts().
+	 * @return string  Regex pattern with one capture group, or '' if none.
+	 */
+	public static function build_highlight_pattern( $keyword_parts ) {
+		if ( empty( $keyword_parts ) ) {
+			return '';
+		}
+
+		$quoted = array_map(
+			static function ( $part ) {
+				return preg_quote( $part, '/' );
+			},
+			$keyword_parts
+		);
+
+		return '/(' . implode( '|', $quoted ) . ')/i';
+	}
+
+	/**
+	 * Wrap keyword matches inside already-escaped text with <strong>.
+	 *
+	 * @param string $escaped_text Text that has already been esc_html()'d.
+	 * @param string $pattern      Regex pattern from build_highlight_pattern().
+	 * @return string
+	 */
+	public static function highlight( $escaped_text, $pattern ) {
+		if ( '' === $pattern || '' === $escaped_text ) {
+			return $escaped_text;
+		}
+
+		$result = preg_replace( $pattern, '<strong>$1</strong>', $escaped_text );
+
+		return ( null === $result ) ? $escaped_text : $result;
+	}
+
+	/**
+	 * Build an excerpt centered on the first occurrence of any keyword part
+	 * inside the post content, so the snippet shows the matched context
+	 * rather than always the first N words of the post.
+	 *
+	 * Falls back to the post's standard excerpt when there is no keyword
+	 * or when no match is found in the content.
+	 *
+	 * @param int      $post_id       Post ID.
+	 * @param string[] $keyword_parts Output of get_keyword_parts().
+	 * @param int      $word_count    Approximate number of words to return.
+	 * @return string Plain text (not HTML-escaped, not highlighted).
+	 */
+	public static function get_contextual_excerpt( $post_id, $keyword_parts, $word_count = 30 ) {
+		$content = (string) \get_post_field( 'post_content', $post_id );
+		$content = \wp_strip_all_tags( \strip_shortcodes( $content ) );
+		$content = trim( (string) preg_replace( '/\s+/', ' ', $content ) );
+
+		$fallback = (string) \wp_strip_all_tags( (string) \get_the_excerpt( $post_id ) );
+		$fallback = trim( (string) preg_replace( '/\s+/', ' ', $fallback ) );
+		if ( '' === $fallback ) {
+			$fallback = $content;
+		}
+
+		if ( empty( $keyword_parts ) || '' === $content ) {
+			return \wp_trim_words( $fallback, $word_count );
+		}
+
+		$first_match = false;
+		foreach ( $keyword_parts as $part ) {
+			if ( '' === $part ) {
+				continue;
+			}
+			$pos = stripos( $content, $part );
+			if ( false !== $pos && ( false === $first_match || $pos < $first_match ) ) {
+				$first_match = $pos;
+			}
+		}
+
+		if ( false === $first_match ) {
+			return \wp_trim_words( $fallback, $word_count );
+		}
+
+		$words_before = (int) floor( $word_count / 2 );
+		$words_after  = $word_count - $words_before;
+
+		$before_text = (string) substr( $content, 0, (int) $first_match );
+		$after_text  = (string) substr( $content, (int) $first_match );
+
+		$before_arr = ( '' !== $before_text )
+			? preg_split( '/\s+/', $before_text, -1, PREG_SPLIT_NO_EMPTY )
+			: array();
+		$after_arr  = preg_split( '/\s+/', $after_text, -1, PREG_SPLIT_NO_EMPTY );
+
+		$before_arr = is_array( $before_arr ) ? $before_arr : array();
+		$after_arr  = is_array( $after_arr ) ? $after_arr : array();
+
+		$before_slice = array_slice( $before_arr, -$words_before );
+		$after_slice  = array_slice( $after_arr, 0, $words_after );
+
+		$combined = trim( implode( ' ', $before_slice ) . ' ' . implode( ' ', $after_slice ) );
+
+		$prefix = ( $first_match > 0 && count( $before_arr ) > count( $before_slice ) ) ? '… ' : '';
+		$suffix = ( count( $after_arr ) > count( $after_slice ) ) ? ' …' : '';
+
+		return $prefix . $combined . $suffix;
 	}
 }
 

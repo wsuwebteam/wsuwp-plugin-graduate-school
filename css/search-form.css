@@ -174,27 +174,6 @@
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
-.gs-search-result-link {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: 8px;
-	text-decoration: none;
-	color: inherit;
-}
-
-.gs-search-result-title {
-	font-size: 1.05rem;
-	font-weight: 600;
-	color: #981e32;
-	transition: color 0.2s;
-}
-
-.gs-search-result-link:hover .gs-search-result-title {
-	color: #7a1728;
-	text-decoration: underline;
-}
-
 /* -----------------------------------------------------------------
    Google-style result layout (.gs-search-result--google)
    ----------------------------------------------------------------- */
@@ -301,40 +280,6 @@
 	.gs-search-result__thumb-img {
 		aspect-ratio: 16 / 9;
 	}
-}
-
-/* -----------------------------------------------------------------
-   Badges (degree type labels)
-   ----------------------------------------------------------------- */
-
-.gs-search-result-badges {
-	display: inline-flex;
-	flex-wrap: wrap;
-	gap: 4px;
-}
-
-.gs-search-badge {
-	display: inline-block;
-	padding: 2px 8px;
-	font-size: 0.72rem;
-	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.03em;
-	border-radius: 4px;
-	background: #f0e6e8;
-	color: #981e32;
-	white-space: nowrap;
-}
-
-/* -----------------------------------------------------------------
-   Excerpt
-   ----------------------------------------------------------------- */
-
-.gs-search-result-excerpt {
-	margin-top: 6px;
-	font-size: 0.88rem;
-	color: #50575e;
-	line-height: 1.55;
 }
 
 /* -----------------------------------------------------------------
