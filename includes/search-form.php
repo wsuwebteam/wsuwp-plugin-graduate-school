@@ -48,6 +48,10 @@ class Search_Form {
 	 *   site_category_slug – lock search to a WP category (e.g. gsvp, gscd)
 	 *   tag_slug           – lock search to a WP tag
 	 *   show_tags          – optional, set "true"/"1" to show tag dropdown (hidden by default)
+	 *   hide_filters       – optional, set "true"/"1" to hide BOTH the category and tag
+	 *                        dropdowns. Currently-active category/tag from the URL are
+	 *                        preserved as hidden inputs so re-submitting keeps the
+	 *                        same filter scope. Useful on the search results page.
 	 *
 	 * When a slug is set the corresponding dropdown is replaced with a
 	 * hidden input so the search is always scoped to that term.
@@ -56,6 +60,7 @@ class Search_Form {
 	 *   [gs_search_form]
 	 *   [gs_search_form site_category_slug="gsvp"]
 	 *   [gs_search_form show_tags="true"]
+	 *   [gs_search_form hide_filters="true"]
 	 *   [gs_search_form site_category_slug="gscd" tag_slug="fellowships"]
 	 */
 	public static function render_shortcode( $atts ) {
@@ -63,13 +68,15 @@ class Search_Form {
 			'site_category_slug' => '',
 			'tag_slug'           => '',
 			'show_tags'          => 'false',
+			'hide_filters'       => 'false',
 		), $atts, 'gs_search_form' );
 
 		self::enqueue_styles();
 
-		$locked_cat = ! empty( $atts['site_category_slug'] );
-		$locked_tag = ! empty( $atts['tag_slug'] );
-		$show_tags  = filter_var( $atts['show_tags'], FILTER_VALIDATE_BOOLEAN );
+		$locked_cat   = ! empty( $atts['site_category_slug'] );
+		$locked_tag   = ! empty( $atts['tag_slug'] );
+		$show_tags    = filter_var( $atts['show_tags'], FILTER_VALIDATE_BOOLEAN );
+		$hide_filters = filter_var( $atts['hide_filters'], FILTER_VALIDATE_BOOLEAN );
 
 		$current_s   = isset( $_GET['s'] ) ? \sanitize_text_field( \wp_unslash( $_GET['s'] ) ) : '';
 		$current_cat = isset( $_GET['category_name'] ) ? \sanitize_title( \wp_unslash( $_GET['category_name'] ) ) : '';
@@ -114,7 +121,7 @@ class Search_Form {
 						</div>
 					</div>
 
-					<?php if ( ! $locked_cat && ! is_wp_error( $categories ) && ! empty( $categories ) ) : ?>
+					<?php if ( ! $hide_filters && ! $locked_cat && ! is_wp_error( $categories ) && ! empty( $categories ) ) : ?>
 						<div class="gs-search-field gs-search-field--taxonomy">
 							<label for="gs-category"><?php esc_html_e( 'Category', 'wsuwp-plugin-graduate-school' ); ?></label>
 							<select id="gs-category" name="category_name">
@@ -128,7 +135,7 @@ class Search_Form {
 						</div>
 					<?php endif; ?>
 
-					<?php if ( $show_tags && ! $locked_tag && ! empty( $tags ) ) : ?>
+					<?php if ( ! $hide_filters && $show_tags && ! $locked_tag && ! empty( $tags ) ) : ?>
 						<div class="gs-search-field gs-search-field--taxonomy">
 							<label for="gs-tag"><?php esc_html_e( 'Tag', 'wsuwp-plugin-graduate-school' ); ?></label>
 							<select id="gs-tag" name="tag">
@@ -152,6 +159,11 @@ class Search_Form {
 							esc_attr( $atts['site_category_slug'] )
 						);
 					}
+				} elseif ( $hide_filters && '' !== $current_cat ) {
+					printf(
+						'<input type="hidden" name="category_name" value="%s" />',
+						esc_attr( $current_cat )
+					);
 				}
 
 				if ( $locked_tag ) {
@@ -162,6 +174,11 @@ class Search_Form {
 							esc_attr( $atts['tag_slug'] )
 						);
 					}
+				} elseif ( $hide_filters && '' !== $current_tag ) {
+					printf(
+						'<input type="hidden" name="tag" value="%s" />',
+						esc_attr( $current_tag )
+					);
 				}
 				?>
 			</form>

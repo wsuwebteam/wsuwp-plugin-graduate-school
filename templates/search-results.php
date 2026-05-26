@@ -34,7 +34,7 @@ get_header();
 			</h1>
 		</header>
 
-		<?php echo do_shortcode( '[gs_search_form show_tags="true"]' ); ?>
+		<?php echo do_shortcode( '[gs_search_form hide_filters="true"]' ); ?>
 
 		<section class="gs-search-results">
 			<?php if ( $gs_query->have_posts() ) : ?>
