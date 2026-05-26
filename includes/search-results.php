@@ -136,7 +136,7 @@ class Search_Results {
 
 		$args = array(
 			'post_status'    => 'publish',
-			'posts_per_page' => 10,
+			'posts_per_page' => 2,
 			'paged'          => $paged,
 			'no_found_rows'  => false,
 		);
