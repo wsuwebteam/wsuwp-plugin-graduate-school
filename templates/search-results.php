@@ -46,7 +46,7 @@ if ( $gs_has_theme_wrappers ) {
 				if ( '' !== $gs_keyword ) {
 					printf(
 						/* translators: %s: search keywords. */
-						esc_html__( 'Search results for: %s', 'wsuwp-plugin-graduate-school' ),
+						esc_html__( 'Search', 'wsuwp-plugin-graduate-school'),
 						'<em>' . esc_html( $gs_keyword ) . '</em>'
 					);
 				} else {
@@ -71,20 +71,62 @@ if ( $gs_has_theme_wrappers ) {
 					?>
 				</p>
 
+				<?php
+				// Build a regex pattern from the user's keyword(s) so we can
+				// bold each match inside the excerpt and (optionally) the title.
+				$gs_highlight_pattern = '';
+				if ( '' !== $gs_keyword ) {
+					$gs_keyword_parts = preg_split( '/\s+/', trim( $gs_keyword ) );
+					$gs_keyword_parts = array_filter( array_map( 'trim', (array) $gs_keyword_parts ) );
+					if ( ! empty( $gs_keyword_parts ) ) {
+						$gs_keyword_parts = array_map(
+							static function ( $part ) {
+								return preg_quote( $part, '/' );
+							},
+							$gs_keyword_parts
+						);
+						$gs_highlight_pattern = '/(' . implode( '|', $gs_keyword_parts ) . ')/i';
+					}
+				}
+				?>
 				<ul class="gs-search-results-list">
 					<?php
 					while ( $gs_query->have_posts() ) :
 						$gs_query->the_post();
+
+						$gs_permalink   = get_permalink();
+						$gs_title       = get_the_title();
+						$gs_date        = get_the_date();
+						$gs_raw_excerpt = wp_trim_words( wp_strip_all_tags( get_the_excerpt() ), 30 );
+						$gs_thumb_html  = has_post_thumbnail() ? get_the_post_thumbnail( get_the_ID(), 'thumbnail', array( 'class' => 'gs-search-result__thumb-img' ) ) : '';
+
+						$gs_excerpt_safe = esc_html( $gs_raw_excerpt );
+						if ( '' !== $gs_highlight_pattern && '' !== $gs_excerpt_safe ) {
+							$gs_excerpt_safe = preg_replace( $gs_highlight_pattern, '<strong>$1</strong>', $gs_excerpt_safe );
+						}
 						?>
-						<li class="gs-search-result">
-							<a class="gs-search-result-link" href="<?php the_permalink(); ?>">
-								<span class="gs-search-result-title"><?php the_title(); ?></span>
-							</a>
-							<?php $gs_excerpt = get_the_excerpt(); ?>
-							<?php if ( $gs_excerpt ) : ?>
-								<p class="gs-search-result-excerpt">
-									<?php echo esc_html( wp_trim_words( $gs_excerpt, 30 ) ); ?>
-								</p>
+						<li class="gs-search-result gs-search-result--google">
+							<div class="gs-search-result__main">
+								<a class="gs-search-result__title-link" href="<?php echo esc_url( $gs_permalink ); ?>">
+									<h2 class="gs-search-result__title"><?php echo esc_html( $gs_title ); ?></h2>
+								</a>
+								<div class="gs-search-result__url"><?php echo esc_html( $gs_permalink ); ?></div>
+
+								<?php if ( '' !== $gs_excerpt_safe ) : ?>
+									<p class="gs-search-result__snippet">
+										<?php if ( $gs_date ) : ?>
+											<span class="gs-search-result__date"><?php echo esc_html( $gs_date ); ?></span>
+											<span class="gs-search-result__sep"> &mdash; </span>
+										<?php endif; ?>
+										<?php echo wp_kses( $gs_excerpt_safe, array( 'strong' => array() ) ); ?>
+									</p>
+								<?php endif; ?>
+							</div>
+
+							<?php if ( '' !== $gs_thumb_html ) : ?>
+								<a class="gs-search-result__thumb" href="<?php echo esc_url( $gs_permalink ); ?>" aria-hidden="true" tabindex="-1">
+									<?php echo $gs_thumb_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								</a>
 							<?php endif; ?>
 						</li>
 					<?php endwhile; ?>
