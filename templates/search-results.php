@@ -42,17 +42,7 @@ if ( $gs_has_theme_wrappers ) {
 
 		<header class="gs-search-page__header">
 			<h1 class="gs-search-page__title">
-				<?php
-				if ( '' !== $gs_keyword ) {
-					printf(
-						/* translators: %s: search keywords. */
-						esc_html__( 'Search', 'wsuwp-plugin-graduate-school'),
-						'<em>' . esc_html( $gs_keyword ) . '</em>'
-					);
-				} else {
-					esc_html_e( 'Search', 'wsuwp-plugin-graduate-school' );
-				}
-				?>
+				<?php esc_html_e( 'Search', 'wsuwp-plugin-graduate-school' ); ?>
 			</h1>
 		</header>
 
