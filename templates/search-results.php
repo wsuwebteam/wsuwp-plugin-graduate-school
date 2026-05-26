@@ -2,6 +2,13 @@
 /**
  * Custom search results template, loaded by Search_Results at /gs-search/.
  *
+ * Renders inside the WSU theme's full block-based chrome (global header,
+ * site header, navigation, site footer) by buffering the theme's
+ * template-header and template-footer block markup around our content
+ * and processing the whole thing through do_blocks() at once. This
+ * mirrors how wsuwp-theme-wds-3's block-templates/template-single-page.php
+ * wraps content.
+ *
  * @package WSUWP\Plugin\Graduate
  */
 
@@ -13,9 +20,24 @@ $gs_category = isset( $_GET['category_name'] ) ? sanitize_title( wp_unslash( $_G
 $gs_tag      = isset( $_GET['tag'] ) ? sanitize_title( wp_unslash( $_GET['tag'] ) ) : '';
 $gs_paged    = max( 1, (int) get_query_var( 'paged' ) );
 
+$gs_has_theme_wrappers = class_exists( '\\WSUWP\\Theme\\WDS\\Theme' )
+	&& method_exists( '\\WSUWP\\Theme\\WDS\\Theme', 'get_wsu_block_template' );
+
 get_header();
+
+ob_start();
+
+if ( $gs_has_theme_wrappers ) {
+	\WSUWP\Theme\WDS\Theme::get_wsu_block_template(
+		'block-templates/template-header',
+		'page',
+		array(),
+		false
+	);
+}
 ?>
-<main id="primary" class="site-main gs-search-page">
+
+<div class="gs-search-page">
 	<div class="gs-search-page__inner">
 
 		<header class="gs-search-page__header">
@@ -114,6 +136,28 @@ get_header();
 			<?php endif; ?>
 		</section>
 	</div>
-</main>
+</div>
+
 <?php
+if ( $gs_has_theme_wrappers ) {
+	\WSUWP\Theme\WDS\Theme::get_wsu_block_template(
+		'block-templates/template-footer',
+		'page',
+		array(),
+		false
+	);
+}
+
+$gs_page_markup = ob_get_clean();
+
+// The theme's template-header / template-footer open and close block wrappers
+// across two files (wrapper-site, wrapper-content, wrapper-main). They must be
+// processed by do_blocks() as a single string for the opening/closing tags to
+// pair up. Falls back to echoing raw HTML when the theme is unavailable.
+if ( $gs_has_theme_wrappers ) {
+	echo do_blocks( $gs_page_markup );
+} else {
+	echo $gs_page_markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}
+
 get_footer();
