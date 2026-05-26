@@ -4,9 +4,12 @@ namespace WSUWP\Plugin\Graduate;
 
 /**
  * Provides a [gs_search_form] shortcode that renders a search form with
- * WordPress category and tag filters. On submit the form redirects to
- * the site's native search results page (/?s=&category_name=&tag=),
- * mirroring the [wsuwp_search_form] pattern from WSUWP-Plugin-Embeds.
+ * WordPress category and tag filters.
+ *
+ * On submit the form posts to the plugin's custom /gs-search/ endpoint
+ * (see Search_Results), which loads its own template and runs its own
+ * WP_Query. The form intentionally bypasses WordPress's native /?s=
+ * search page and the active theme's search.php.
  *
  * @since 1.2.5
  */
@@ -15,8 +18,6 @@ class Search_Form {
 	public static function init() {
 		add_shortcode( 'gs_search_form', array( __CLASS__, 'render_shortcode' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'maybe_enqueue_assets' ) );
-		add_action( 'pre_get_posts', array( __CLASS__, 'apply_search_term_filters' ) );
-		add_filter( 'get_the_terms', array( __CLASS__, 'filter_terms_for_locked_search' ), 10, 3 );
 	}
 
 	public static function maybe_enqueue_assets() {
@@ -25,94 +26,6 @@ class Search_Form {
 		if ( is_a( $post, 'WP_Post' ) && has_shortcode( $post->post_content, 'gs_search_form' ) ) {
 			self::enqueue_styles();
 		}
-	}
-
-	/**
-	 * Enforce strict taxonomy filtering for main site search requests.
-	 *
-	 * @param \WP_Query $query Query instance.
-	 */
-	public static function apply_search_term_filters( $query ) {
-		if ( is_admin() || ! $query->is_main_query() || ! $query->is_search() ) {
-			return;
-		}
-
-		$cat_slug = isset( $_GET['category_name'] ) ? \sanitize_title( \wp_unslash( $_GET['category_name'] ) ) : '';
-		$tag_slug = isset( $_GET['tag'] ) ? \sanitize_title( \wp_unslash( $_GET['tag'] ) ) : '';
-
-		if ( '' === $cat_slug && '' === $tag_slug ) {
-			return;
-		}
-
-		$tax_query = array( 'relation' => 'AND' );
-
-		if ( '' !== $cat_slug ) {
-			$tax_query[] = array(
-				'taxonomy' => 'category',
-				'field'    => 'slug',
-				'terms'    => array( $cat_slug ),
-				'include_children' => false,
-			);
-		}
-
-		if ( '' !== $tag_slug ) {
-			$tax_query[] = array(
-				'taxonomy' => 'post_tag',
-				'field'    => 'slug',
-				'terms'    => array( $tag_slug ),
-			);
-		}
-
-		$query->set( 'tax_query', $tax_query );
-	}
-
-	/**
-	 * Restrict displayed terms to active search filters.
-	 *
-	 * @param array|\WP_Term[]|\WP_Error $terms    Retrieved terms.
-	 * @param int                        $post_id  Post ID.
-	 * @param string                     $taxonomy Taxonomy slug.
-	 * @return array|\WP_Term[]|\WP_Error
-	 */
-	public static function filter_terms_for_locked_search( $terms, $post_id, $taxonomy ) {
-		if ( is_admin() || ! is_search() ) {
-			return $terms;
-		}
-
-		if ( empty( $terms ) || is_wp_error( $terms ) ) {
-			return $terms;
-		}
-
-		$cat_slug = isset( $_GET['category_name'] ) ? \sanitize_title( \wp_unslash( $_GET['category_name'] ) ) : '';
-		$tag_slug = isset( $_GET['tag'] ) ? \sanitize_title( \wp_unslash( $_GET['tag'] ) ) : '';
-
-		if ( 'category' === $taxonomy && '' !== $cat_slug ) {
-			return array_values(
-				array_filter(
-					$terms,
-					static function ( $term ) use ( $cat_slug ) {
-						return isset( $term->slug ) && $term->slug === $cat_slug;
-					}
-				)
-			);
-		}
-
-		if ( 'post_tag' === $taxonomy ) {
-			if ( '' === $tag_slug ) {
-				return array();
-			}
-
-			return array_values(
-				array_filter(
-					$terms,
-					static function ( $term ) use ( $tag_slug ) {
-						return isset( $term->slug ) && $term->slug === $tag_slug;
-					}
-				)
-			);
-		}
-
-		return $terms;
 	}
 
 	private static function enqueue_styles() {
@@ -158,6 +71,14 @@ class Search_Form {
 		$locked_tag = ! empty( $atts['tag_slug'] );
 		$show_tags  = filter_var( $atts['show_tags'], FILTER_VALIDATE_BOOLEAN );
 
+		$current_s   = isset( $_GET['s'] ) ? \sanitize_text_field( \wp_unslash( $_GET['s'] ) ) : '';
+		$current_cat = isset( $_GET['category_name'] ) ? \sanitize_title( \wp_unslash( $_GET['category_name'] ) ) : '';
+		$current_tag = isset( $_GET['tag'] ) ? \sanitize_title( \wp_unslash( $_GET['tag'] ) ) : '';
+
+		$action_url = class_exists( __NAMESPACE__ . '\\Search_Results' )
+			? Search_Results::get_url()
+			: \trailingslashit( \get_home_url() );
+
 		$categories = \get_terms( array(
 			'taxonomy'   => 'category',
 			'hide_empty' => true,
@@ -177,7 +98,7 @@ class Search_Form {
 		ob_start();
 		?>
 		<div class="gs-search-form-wrap">
-			<form class="gs-search-form" method="get" action="<?php echo esc_url( \trailingslashit( \get_home_url() ) ); ?>">
+			<form class="gs-search-form" method="get" action="<?php echo esc_url( $action_url ); ?>">
 				<div class="gs-search-form-fields">
 					<div class="gs-search-form-row gs-search-form-row--primary">
 						<div class="gs-search-field gs-search-field--keyword">
@@ -185,7 +106,7 @@ class Search_Form {
 							<input type="text"
 								   id="gs-s"
 								   name="s"
-								   value=""
+								   value="<?php echo esc_attr( $current_s ); ?>"
 								   placeholder="<?php esc_attr_e( 'Search', 'wsuwp-plugin-graduate-school' ); ?>" />
 						</div>
 						<div class="gs-search-form-actions">
@@ -199,7 +120,7 @@ class Search_Form {
 							<select id="gs-category" name="category_name">
 								<option value=""><?php esc_html_e( 'All Categories', 'wsuwp-plugin-graduate-school' ); ?></option>
 								<?php foreach ( $categories as $term ) : ?>
-									<option value="<?php echo esc_attr( $term->slug ); ?>">
+									<option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $current_cat, $term->slug ); ?>>
 										<?php echo esc_html( $term->name ); ?>
 									</option>
 								<?php endforeach; ?>
@@ -213,7 +134,7 @@ class Search_Form {
 							<select id="gs-tag" name="tag">
 								<option value=""><?php esc_html_e( 'All Tags', 'wsuwp-plugin-graduate-school' ); ?></option>
 								<?php foreach ( $tags as $term ) : ?>
-									<option value="<?php echo esc_attr( $term->slug ); ?>">
+									<option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $current_tag, $term->slug ); ?>>
 										<?php echo esc_html( $term->name ); ?>
 									</option>
 								<?php endforeach; ?>
