@@ -30,6 +30,9 @@ class Shortcode {
 			'professional-masters',
 			'masters-4plus1',
 			'graduate-certificate',
+			'graduate-certificate-direct',
+			'graduate-certificate-current',
+			'graduate-certificate-closed',
 			'global-campus',
 			'administrator-credentials',
 		);
@@ -112,7 +115,7 @@ class Shortcode {
 	}
 
 	protected static function get_classification_rank( $classifications ) {
-		$order = array( 'doctorate', 'masters', 'professional-masters', 'masters-4plus1', 'graduate-certificate', 'global-campus', 'administrator-credentials' );
+		$order = array( 'doctorate', 'masters', 'professional-masters', 'masters-4plus1', 'graduate-certificate', 'graduate-certificate-direct', 'graduate-certificate-current', 'graduate-certificate-closed', 'global-campus', 'administrator-credentials' );
 		if ( empty( $classifications ) ) return count( $order );
 		$ranks = array();
 		foreach ( $classifications as $class ) {
@@ -223,9 +226,11 @@ class Shortcode {
 			'order'          => 'ASC',
 		);
 
-		if ( ! empty( $_REQUEST['degree-search'] ) ) {
-
-			$query_args['s'] = sanitize_term_field( $_REQUEST['degree-search'] );
+		if ( isset( $_REQUEST['degree-search'] ) && is_string( $_REQUEST['degree-search'] ) ) {
+			$search = sanitize_text_field( wp_unslash( $_REQUEST['degree-search'] ) );
+			if ( '' !== $search ) {
+				$query_args['s'] = $search;
+			}
 		}
 
 
@@ -276,6 +281,10 @@ class Shortcode {
 					if ( '41-masters-entry' === $degree_classification ) {
 						$degree_classification = 'masters-4plus1';
 					}
+					if ( 'graduate-certificate' === $degree_classification && '' === $factsheet_data['certificate_admission'] ) {
+						continue; // Administrator credentials do not enter certificate filters.
+					}
+					// A certificate open only to current WSU graduate students gets its own badge and filter.
 					
 					$entry = $factsheet_data;
 					$entry['id'] = get_the_ID();
@@ -283,6 +292,9 @@ class Shortcode {
 					$entry['degree_type'] = $degree_type->name;
 					$entry['program_name'] = $program_name_value;
 					$entry['degree_classification'] = $degree_classification;
+					if ( 'graduate-certificate' === $degree_classification ) {
+						$entry['degree_classifications'] = \WSUWP_Factsheet_Format::certificate_classifications( $factsheet_data['certificate_admission'], $factsheet_data['public_accepting_state'] );
+					}
 					$entry['factsheet_key'] = $factsheet_key;
 					
 					$all_entries[] = $entry;
@@ -314,21 +326,19 @@ class Shortcode {
 		
 		// Now process each program group
 		foreach ( $grouped_by_program as $program_key => $program_entries ) {
-			// Collect all masters classifications for this program (for badges)
+			// Combine degree terms only for the same factsheet, never a shared display name.
 			$all_masters_classifications = array();
 			foreach ( $program_entries as $entry ) {
 				if ( in_array( $entry['degree_classification'], array( 'masters', 'professional-masters', 'masters-4plus1' ) ) ) {
-					$all_masters_classifications[] = $entry['degree_classification'];
+					$all_masters_classifications[ $entry['id'] ][] = $entry['degree_classification'];
 				}
 			}
-			$all_masters_classifications = array_unique( $all_masters_classifications );
-			$sorted_masters_classifications = self::sort_classifications( $all_masters_classifications );
 
 			// Add ALL entries individually (no merging)
 			foreach ( $program_entries as $entry ) {
-				// For masters entries, attach all masters classifications so badges show correctly
+				// Preserve multiple classifications belonging to this post alone.
 				if ( in_array( $entry['degree_classification'], array( 'masters', 'professional-masters', 'masters-4plus1' ) ) ) {
-					$entry['degree_classifications'] = $sorted_masters_classifications;
+					$entry['degree_classifications'] = self::sort_classifications( array_unique( $all_masters_classifications[ $entry['id'] ] ) );
 				}
 				$factsheets[ $program_key ][] = $entry;
 			}
@@ -342,6 +352,9 @@ class Shortcode {
 						'professional-masters',
 						'masters-4plus1',
 						'graduate-certificate',
+						'graduate-certificate-direct',
+						'graduate-certificate-current',
+						'graduate-certificate-closed',
 						'administrator-credentials',
 					);
 					
@@ -396,16 +409,21 @@ class Shortcode {
 				'professional-masters' => array( 'text' => 'PM', 'class' => 'professional-masters', 'label' => 'Professional Masters' ),
 				'masters-4plus1' => array( 'text' => '4+1', 'class' => 'masters-entry', 'label' => '4+1 Entry' ),
 				'graduate-certificate' => array( 'text' => 'GC', 'class' => 'graduate-cert', 'label' => 'Graduate Certificate' ),
+				'graduate-certificate-direct' => array( 'text' => 'Accepting applications', 'class' => 'graduate-cert-direct', 'label' => 'Accepting applications' ),
+				'graduate-certificate-closed' => array( 'text' => 'Not accepting applications', 'class' => 'graduate-cert-closed', 'label' => 'Not accepting applications' ),
+				'graduate-certificate-current' => array( 'text' => 'Current WSU graduate students only', 'class' => 'graduate-cert-current', 'label' => 'Current WSU graduate students only' ),
 				'global-campus' => array( 'text' => 'G', 'class' => 'global-campus', 'label' => 'Global Campus' ),
 				'administrator-credentials' => array( 'text' => 'C', 'class' => 'credential', 'label' => 'Administrator Credentials' ),
 			),
-			'classificationOrder' => array( 'doctorate', 'masters', 'professional-masters', 'masters-4plus1', 'graduate-certificate', 'global-campus', 'administrator-credentials' ),
+			'classificationOrder' => array( 'doctorate', 'masters', 'professional-masters', 'masters-4plus1', 'graduate-certificate', 'graduate-certificate-direct', 'graduate-certificate-current', 'graduate-certificate-closed', 'global-campus', 'administrator-credentials' ),
 			'filterDefinitions' => array(
 				array( 'type' => 'all', 'label' => 'All Programs' ),
 				array( 'type' => 'doctorate', 'label' => 'Doctorate', 'badge' => 'D', 'badgeClass' => 'doctorate' ),
 				array( 'type' => 'masters', 'label' => 'Masters', 'badge' => 'M', 'badgeClass' => 'masters' ),
 				array( 'type' => 'professional-masters', 'label' => 'Professional Masters', 'badge' => 'PM', 'badgeClass' => 'professional-masters' ),
-				array( 'type' => 'graduate-certificate', 'label' => 'Graduate Certificate', 'badge' => 'GC', 'badgeClass' => 'graduate-cert' ),
+				array( 'type' => 'graduate-certificate', 'label' => 'Graduate certificates', 'badge' => 'GC', 'badgeClass' => 'graduate-cert' ),
+				array( 'type' => 'graduate-certificate-direct', 'label' => 'Accepting applications', 'parent' => 'graduate-certificate' ),
+				array( 'type' => 'graduate-certificate-current', 'label' => 'For current WSU graduate students', 'parent' => 'graduate-certificate' ),
 				array( 'type' => 'global-campus', 'label' => 'Global Campus', 'badge' => 'G', 'badgeClass' => 'global-campus' ),
 				array( 'type' => 'administrator-credentials', 'label' => 'Credentials', 'badge' => 'C', 'badgeClass' => 'credential' ),
 				array( 'type' => 'masters-4plus1', 'label' => '4+1 Entry', 'badge' => '4+1', 'badgeClass' => 'masters-entry' ),

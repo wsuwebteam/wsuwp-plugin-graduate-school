@@ -192,6 +192,24 @@ html {
     overflow: hidden;
 }
 
+.wsu-filter-group {
+    min-width: 0;
+}
+
+.wsu-filter-children {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 6px 0 0 14px;
+    padding-left: 10px;
+    border-left: 2px solid #e0e0e0;
+}
+
+.wsu-filter-children .wsu-filter-btn {
+    padding: 10px 12px;
+    font-size: 0.85rem;
+}
+
 .wsu-filter-btn::before {
     content: '';
     position: absolute;
@@ -251,7 +269,7 @@ html {
 }
 
 .wsu-badge.masters {
-    background: linear-gradient(135deg, #e87722 0%, #d46619 100%);
+    background: linear-gradient(135deg, #aa4810 0%, #943c0d 100%);
 }
 
 .wsu-badge.professional-masters {
@@ -259,7 +277,44 @@ html {
 }
 
 .wsu-badge.graduate-cert {
-    background: linear-gradient(135deg, #008c95 0%, #00707a 100%);
+    background: linear-gradient(135deg, #00747d 0%, #00646d 100%);
+}
+
+/* Certificate for current WSU graduate students: same color, outlined, so it reads as a kind of certificate. */
+.wsu-badge.graduate-cert-current {
+    background: #fff;
+    color: #00646d;
+    border: 2px solid #00707a;
+    box-sizing: border-box;
+}
+
+.wsu-badge.graduate-cert-current,
+.wsu-badge.graduate-cert-direct,
+.wsu-badge.graduate-cert-closed {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    min-height: 26px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: #fff;
+    color: #00646d;
+    border: 1px solid #00707a;
+    box-sizing: border-box;
+    line-height: 1.4;
+    text-align: left;
+    flex-shrink: 1;
+}
+
+.wsu-badge.graduate-cert-current,
+.wsu-badge.graduate-cert-direct,
+.wsu-badge.graduate-cert-closed {
+    font-size: 0.75rem;
+}
+
+.wsu-badge.graduate-cert-closed {
+    color: #50575e;
+    border-color: #767676;
 }
 
 .wsu-badge.credential {
@@ -427,6 +482,7 @@ html {
 
 
 .wsu-shortname-list {
+    visibility: hidden;
     max-height: 0;
     opacity: 0;
     overflow: hidden;
@@ -436,6 +492,7 @@ html {
 }
 
 .wsu-shortname-list.expanded {
+    visibility: visible;
     max-height: 3000px;
     opacity: 1;
     padding: 10px 20px 15px 20px;
@@ -589,6 +646,17 @@ html {
     gap: 6px;
     margin-left: auto;
     flex-wrap: nowrap;
+}
+
+.wsu-degree-item--certificate .wsu-degree-row {
+    flex-wrap: wrap;
+}
+
+.wsu-degree-item--certificate .wsu-degree-badges {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    margin-left: 0;
 }
 
 .wsu-degree-item:hover {
@@ -750,6 +818,7 @@ html {
     }
 
     .wsu-mobile-filters-content {
+        visibility: hidden;
         max-height: 0;
         opacity: 0;
         overflow: hidden;
@@ -757,6 +826,7 @@ html {
     }
 
     .wsu-mobile-filters-content.expanded {
+        visibility: visible;
         max-height: 2000px;
         opacity: 1;
     }
@@ -785,9 +855,16 @@ html {
         justify-content: center;
     }
 
-    .wsu-degree-badges {
-        display: none;
+    .wsu-degree-row {
+        flex-wrap: wrap;
     }
+
+    .wsu-degree-badges {
+        flex-wrap: wrap;
+        max-width: 100%;
+        margin-left: 0;
+    }
+
 }
 
 
@@ -833,6 +910,7 @@ html {
     .wsu-shortname-list,
     .wsu-degrees-list {
         max-height: none !important;
+        visibility: visible !important;
         opacity: 1 !important;
         padding: 10px 0 !important;
     }

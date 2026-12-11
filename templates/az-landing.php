@@ -12,7 +12,7 @@
        </div>
        <div class="wsu-content-wrapper">
          <div class="wsu-sidebar" id="wsuSidebar">
-           <button class="wsu-mobile-filter-toggle" id="wsuMobileFilterToggle" type="button" aria-expanded="false">
+           <button class="wsu-mobile-filter-toggle" id="wsuMobileFilterToggle" type="button" aria-expanded="false" aria-controls="wsuMobileFiltersContent">
              <span>Search & Filters</span>
              <span class="wsu-mobile-toggle-icon" aria-hidden="true">+</span>
            </button>
@@ -28,7 +28,7 @@
          </div>
          <main class="wsu-main-content" id="wsuMainContent">
            <div class="wsu-list-controls">
-             <div class="wsu-results-count" id="wsuResultsCount">Loading...</div>
+             <div class="wsu-results-count" id="wsuResultsCount" role="status" aria-live="polite" aria-atomic="true">Loading...</div>
              <div class="wsu-expand-collapse-btns">
                <button class="wsu-control-btn" id="wsuExpandAllBtn" aria-label="Expand all groups">Expand All</button>
                <button class="wsu-control-btn" id="wsuCollapseAllBtn" aria-label="Collapse all groups">Collapse All</button>
@@ -37,6 +37,7 @@
            <div class="wsu-programs-list" id="wsuProgramsList"></div>
            <div class="wsu-empty-state" id="wsuEmptyState" style="display: none;">
              <p>No programs found matching your criteria.</p>
+             <p><a href="<?php echo esc_url( remove_query_arg( 'degree-search', get_permalink() ) ); ?>">See all programs</a></p>
              <p style="font-size: 0.9rem; color: #999; margin-top: 10px;">Try adjusting your search or filters.</p>
            </div>
          </main>
