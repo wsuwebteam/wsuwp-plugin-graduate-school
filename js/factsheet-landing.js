@@ -62,6 +62,7 @@
     let badgeMap = BADGE_MAP;
     let classificationOrder = CLASSIFICATION_ORDER;
     let filterDefinitions = FILTER_DEFINITIONS;
+    let hasCredentials = null;
 
     let currentFilter = 'all';
     let searchTerm = '';
@@ -204,6 +205,7 @@
 
     function applyConfig() {
         const config = parseDatasetJson(container.dataset.config) || {};
+        hasCredentials = typeof config.hasCredentials === 'boolean' ? config.hasCredentials : null;
         if (config.badgeMap && typeof config.badgeMap === 'object') {
             badgeMap = { ...BADGE_MAP, ...config.badgeMap };
         } else {
@@ -275,6 +277,7 @@
         const childGroups = {};
 
         filterDefinitions.forEach(filter => {
+            if (filter.type === 'administrator-credentials' && !credentialsAvailable()) return;
             const btn = document.createElement('button');
             btn.className = 'wsu-filter-btn';
             btn.type = 'button';
@@ -317,6 +320,13 @@
                 (childGroups[filter.parent] || filtersContainer).appendChild(btn);
             }
         });
+    }
+
+    function credentialsAvailable() {
+        if (hasCredentials !== null) return hasCredentials;
+        // Compatibility with callers supplying program data without the server config.
+        return programsData.some(program => (program.entries || []).some(entry =>
+            (entry.classifications || []).includes('administrator-credentials')));
     }
 
     function renderMainContent() {

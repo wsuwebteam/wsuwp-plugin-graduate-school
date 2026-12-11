@@ -169,6 +169,12 @@ class Shortcode {
 		$factsheets = self::get_fact_sheets( $atts );
 		$programs_data  = self::transform_factsheets_to_programs( $factsheets );
 		$config_data    = self::get_landing_config();
+		// Availability follows the full eligible listing, not the current server search.
+		$available_factsheets = $factsheets;
+		if ( isset( $_REQUEST['degree-search'] ) && is_string( $_REQUEST['degree-search'] ) && '' !== trim( $_REQUEST['degree-search'] ) ) {
+			$available_factsheets = self::get_fact_sheets( $atts, false );
+		}
+		$config_data['hasCredentials'] = self::has_credentials( $available_factsheets );
 		$programs_json  = wp_json_encode( $programs_data );
 		$json_size      = strlen( $programs_json );
 
@@ -212,7 +218,7 @@ class Shortcode {
 		}
 	}
 
-	protected static function get_fact_sheets( $atts = array() ) {
+	protected static function get_fact_sheets( $atts = array(), $apply_search = true ) {
 
 		$factsheets = array();
 		$all_entries = array(); // Collect all entries first
@@ -221,12 +227,13 @@ class Shortcode {
 
 		$query_args = array(
 			'post_type'      => 'gs-factsheet',
+			'post_status'    => 'publish',
 			'posts_per_page' => -1,
 			'orderby'        => 'title',
 			'order'          => 'ASC',
 		);
 
-		if ( isset( $_REQUEST['degree-search'] ) && is_string( $_REQUEST['degree-search'] ) ) {
+		if ( $apply_search && isset( $_REQUEST['degree-search'] ) && is_string( $_REQUEST['degree-search'] ) ) {
 			$search = sanitize_text_field( wp_unslash( $_REQUEST['degree-search'] ) );
 			if ( '' !== $search ) {
 				$query_args['s'] = $search;
@@ -392,6 +399,18 @@ class Shortcode {
 		return $factsheets;
 
 
+	}
+
+	/** True only when a credential factsheet survives the listing's eligibility rules. */
+	protected static function has_credentials( $factsheets ) {
+		foreach ( $factsheets as $entries ) {
+			foreach ( $entries as $entry ) {
+				if ( 'administrator-credentials' === $entry['degree_classification'] ) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/**
