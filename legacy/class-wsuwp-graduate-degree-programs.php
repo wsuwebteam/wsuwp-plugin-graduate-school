@@ -300,6 +300,7 @@ class WSUWP_Graduate_Degree_Programs {
 		require_once dirname( __FILE__ ) . '/class-factsheet-deadlines.php';
 		require_once dirname( __FILE__ ) . '/class-factsheet-deadlines-wp.php';
 		require_once dirname( __FILE__ ) . '/class-factsheet-rest.php';
+		require_once dirname( __FILE__ ) . '/class-factsheet-content-rest.php';
 		$this->factsheet_redirects = new WSUWP_Factsheet_Redirects( $this->post_type_slug, $this->archive_slug );
 		$this->factsheet_archive = new WSUWP_Factsheet_Archive( $this->post_type_slug );
 		$this->factsheet_admin_assets = new WSUWP_Factsheet_Admin_Assets( $this->post_type_slug );
@@ -337,6 +338,8 @@ class WSUWP_Graduate_Degree_Programs {
 		add_filter( "auth_post_meta_gsdp_cas_codes_for_{$this->post_type_slug}", array( 'WSUWP_Factsheet_Access', 'can_edit_restricted_field' ), 100, 4 );
 		$rest = new WSUWP_Factsheet_REST( $this->post_type_slug );
 		add_action( 'rest_api_init', array( $rest, 'register_routes' ) );
+		$content_rest = new WSUWP_Factsheet_Content_REST( $this->post_type_slug );
+		add_action( 'rest_api_init', array( $content_rest, 'register_routes' ) );
 		add_filter( "manage_{$this->post_type_slug}_posts_columns", array( 'WSUWP_Factsheet_Deadlines_WP', 'add_column' ) );
 		add_action( "manage_{$this->post_type_slug}_posts_custom_column", array( 'WSUWP_Factsheet_Deadlines_WP', 'render_column' ), 10, 2 );
 		add_filter( "auth_post_meta_gsdp_global_URL_for_{$this->post_type_slug}", array( 'WSUWP_Factsheet_Access', 'can_edit_global_campus_url' ), 100, 4 );

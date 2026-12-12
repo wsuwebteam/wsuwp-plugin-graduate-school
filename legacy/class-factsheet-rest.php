@@ -17,7 +17,8 @@
  *     source             Optional. cas-import (default) or api.
  *     dry_run            Optional. True checks and previews without writing.
  *
- * Only deadlines and CAS codes can change here. Sign in with an Application Password for an account that can
+ * These routes change deadlines, CAS codes, and permitted admission settings. For administrator content,
+ * classification, and listing edits use /gsdp/v1/factsheets. Sign in with an Application Password for an account that can
  * edit others' posts (Editor or Administrator; filter gsdp_deadlines_api_capability). Contributors, authors,
  * and team members are refused. On the edit screen the CAS codes field stays administrator-only.
  *
