@@ -319,6 +319,8 @@ class Shortcode {
 
 			}
 
+			// Restore the page's own post so later get_permalink() calls (the empty-state link) use the finder page.
+			wp_reset_postdata();
 		}
 
 		// Group entries by program name first

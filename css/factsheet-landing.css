@@ -127,7 +127,7 @@ html {
     font-size: 0.95rem;
     border: 1px solid #d8d8d8;
     border-radius: 10px;
-    transition: all 0.3s ease;
+    transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
     background: #fdfdfd;
 }
 
@@ -180,7 +180,7 @@ html {
     background: white;
     border-radius: 12px;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: transform 0.3s ease, border-color 0.3s ease, background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
     font-size: 0.9rem;
     font-weight: 500;
     display: flex;
@@ -674,7 +674,8 @@ html {
     text-decoration: none;
     font-size: 0.9rem;
     display: block;
-    flex: 1;
+    /* An 8rem basis makes wrapping rows move badges below the name instead of squeezing the name to a few pixels. */
+    flex: 1 1 8rem;
     min-width: 0;
     transition: color 0.2s ease;
 }
