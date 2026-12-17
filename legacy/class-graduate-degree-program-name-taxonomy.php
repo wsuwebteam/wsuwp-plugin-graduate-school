@@ -68,6 +68,9 @@ class WSUWP_Graduate_Degree_Program_Name_Taxonomy {
 			'show_ui'           => true,
 			'show_in_menu'      => true,
 			'rewrite'           => false,
+			'capabilities'      => array(
+				'assign_terms' => 'manage_options',
+			),
 		);
 		register_taxonomy( $this->taxonomy_slug, array( WSUWP_Graduate_Degree_Programs()->post_type_slug ), $args );
 	}

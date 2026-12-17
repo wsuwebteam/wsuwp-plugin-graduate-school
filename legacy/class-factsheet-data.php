@@ -2,6 +2,42 @@
 
 class WSUWP_Factsheet_Data {
 
+	/** Use Degree Type classification, rather than a title/name guess. */
+	public static function is_certificate( $post_id ) {
+		$types = wp_get_object_terms( $post_id, 'gs-degree-type' );
+		if ( is_wp_error( $types ) ) {
+			return false;
+		}
+		$is_certificate = false;
+		foreach ( $types as $type ) {
+			$classification = get_term_meta( $type->term_id, 'gs_degree_type_classification', true );
+			if ( 'administrator-credentials' === $classification || ( in_array( $classification, array( '', 'other' ), true ) && 'administrator-credentials' === $type->slug ) ) {
+				return false; // A credential is distinct, even if an old certificate term is also assigned.
+			}
+			if ( 'graduate-certificate' === $classification || ( in_array( $classification, array( '', 'other' ), true ) && 'graduate-certificate' === $type->slug ) ) {
+				$is_certificate = true;
+			}
+		}
+		return $is_certificate;
+	}
+
+	public static function get_certificate_admission( $post_id ) {
+		if ( ! self::is_certificate( $post_id ) ) {
+			return '';
+		}
+		return WSUWP_Factsheet_Format::certificate_admission(
+			get_post_meta( $post_id, 'gsdp_certificate_admission', true ),
+			get_post_meta( $post_id, 'gsdp_accepting_applications', true )
+		);
+	}
+
+	/** Preserve the 1.4.1 restriction before a normal save replaces legacy status 3. */
+	public static function preserve_legacy_certificate_admission( $post_id ) {
+		if ( ! metadata_exists( 'post', $post_id, 'gsdp_certificate_admission' ) && 'current-students' === self::get_certificate_admission( $post_id ) ) {
+			update_post_meta( $post_id, 'gsdp_certificate_admission', 'current-students' );
+		}
+	}
+
 /**
 	 * Returns a usable subset of data for displaying a factsheet.
 	 *
@@ -18,7 +54,8 @@ class WSUWP_Factsheet_Data {
 			'degree_id' => 0,
 			'shortname' => '',
 			'description' => '',
-			'accepting_applications' => 'No',
+			'accepting_applications' => 'Yes',
+			'accepting_state' => 'yes',
 			'faculty' => array(),
 			'students' => 0,
 			'aided' => 0,
@@ -66,9 +103,20 @@ class WSUWP_Factsheet_Data {
 			$data['shortname'] = $factsheet_data['gsdp_degree_shortname'][0];
 		}
 
-		if ( isset( $factsheet_data['gsdp_accepting_applications'][0] ) && 1 === absint( $factsheet_data['gsdp_accepting_applications'][0] ) ) {
-			$data['accepting_applications'] = 'Yes';
+		$accepting_missing = ! isset( $factsheet_data['gsdp_accepting_applications'][0] );
+		$accepting_raw     = $accepting_missing ? null : $factsheet_data['gsdp_accepting_applications'][0];
+		$accepting_state   = WSUWP_Factsheet_Format::accepting_state( $accepting_raw, $accepting_missing );
+		if ( 'invalid' === $accepting_state ) {
+			$accepting_state = 'yes';
 		}
+		$data['accepting_state']        = $accepting_state;
+		$data['certificate_admission'] = self::get_certificate_admission( $post_id );
+		if ( 'current-students' === $accepting_state ) {
+			$accepting_state = 'yes'; // Legacy 3 held an audience restriction, not a closure.
+			$data['accepting_state'] = $accepting_state;
+		}
+		$data['public_accepting_state'] = WSUWP_Factsheet_Format::public_accepting_state( $accepting_state, $data['certificate_admission'] );
+		$data['accepting_applications'] = WSUWP_Factsheet_Format::accepting_public_text( $accepting_state );
 
 		if ( isset( $factsheet_data['gsdp_grad_students_total'][0] ) ) {
 			$data['students'] = $factsheet_data['gsdp_grad_students_total'][0];
@@ -99,7 +147,8 @@ class WSUWP_Factsheet_Data {
 		}
 
 		if ( isset( $factsheet_data['gsdp_application_url'][0] ) ) {
-			$data['application_url'] = $factsheet_data['gsdp_application_url'][0];
+			$application_url = trim( (string) $factsheet_data['gsdp_application_url'][0] );
+			$data['application_url'] = $application_url;
 		}
 		
 
@@ -127,6 +176,8 @@ class WSUWP_Factsheet_Data {
 				$data['deadlines_prog'] = array();
 			}
 		}
+
+		$data['deadline_terms'] = WSUWP_Factsheet_Deadlines_WP::get( $post_id );
 
 		if ( isset( $factsheet_data['gsdp_requirements_gre'][0] ) ) {
 			$data['requirements_gre'] = maybe_unserialize( $factsheet_data['gsdp_requirements_gre'][0] );

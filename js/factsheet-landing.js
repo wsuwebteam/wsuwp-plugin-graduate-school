@@ -24,6 +24,9 @@
         'doctorate': { text: 'D', class: 'doctorate', label: 'Doctorate' },
         'masters': { text: 'M', class: 'masters', label: 'Masters' },
         'graduate-certificate': { text: 'GC', class: 'graduate-cert', label: 'Graduate Certificate' },
+        'graduate-certificate-direct': { text: 'Accepting applications', class: 'graduate-cert-direct', label: 'Accepting applications' },
+        'graduate-certificate-closed': { text: 'Not accepting applications', class: 'graduate-cert-closed', label: 'Not accepting applications' },
+        'graduate-certificate-current': { text: 'Current WSU graduate students only', class: 'graduate-cert-current', label: 'Current WSU graduate students only' },
         'administrator-credentials': { text: 'C', class: 'credential', label: 'Administrator Credentials' },
         'professional-masters': { text: 'PM', class: 'professional-masters', label: 'Professional Masters' },
         'masters-4plus1': { text: '4+1', class: 'masters-entry', label: '4+1 Entry' },
@@ -36,6 +39,9 @@
         'professional-masters',
         'masters-4plus1',
         'graduate-certificate',
+        'graduate-certificate-direct',
+        'graduate-certificate-current',
+        'graduate-certificate-closed',
         'global-campus',
         'administrator-credentials'
     ];
@@ -45,7 +51,9 @@
         { type: 'doctorate', label: 'Doctorate', badge: 'D', badgeClass: 'doctorate' },
         { type: 'masters', label: 'Masters', badge: 'M', badgeClass: 'masters' },
         { type: 'professional-masters', label: 'Professional Masters', badge: 'PM', badgeClass: 'professional-masters' },
-        { type: 'graduate-certificate', label: 'Graduate Certificate', badge: 'GC', badgeClass: 'graduate-cert' },
+        { type: 'graduate-certificate', label: 'Graduate certificates', badge: 'GC', badgeClass: 'graduate-cert' },
+        { type: 'graduate-certificate-direct', label: 'Accepting applications', parent: 'graduate-certificate', badge: null },
+        { type: 'graduate-certificate-current', label: 'For current WSU graduate students', parent: 'graduate-certificate', badge: null },
         { type: 'global-campus', label: 'Global Campus', badge: 'G', badgeClass: 'global-campus' },
         { type: 'administrator-credentials', label: 'Credentials', badge: 'C', badgeClass: 'credential' },
         { type: 'masters-4plus1', label: '4+1 Entry', badge: '4+1', badgeClass: 'masters-entry' }
@@ -54,6 +62,7 @@
     let badgeMap = BADGE_MAP;
     let classificationOrder = CLASSIFICATION_ORDER;
     let filterDefinitions = FILTER_DEFINITIONS;
+    let hasCredentials = null;
 
     let currentFilter = 'all';
     let searchTerm = '';
@@ -61,10 +70,17 @@
     let nestedData = [];
 
     function showNoFactsheetAvailable() {
-    const resultsCount = document.getElementById('wsuResultsCount');
-
-    if (resultsCount) resultsCount.textContent = '';
-    resultsCount.textContent = 'No factsheets found.';
+        const resultsCount = document.getElementById('wsuResultsCount');
+        if (resultsCount) resultsCount.textContent = 'No factsheets found.';
+        const emptyState = document.getElementById('wsuEmptyState');
+        if (emptyState) emptyState.style.display = 'block';
+        // Server-filtered empty data cannot be recovered by the client-side search.
+        const searchInput = document.getElementById('wsuSearchInput');
+        if (searchInput) searchInput.disabled = true;
+        ['wsuExpandAllBtn', 'wsuCollapseAllBtn'].forEach(id => {
+            const button = document.getElementById(id);
+            if (button) button.disabled = true;
+        });
     }
     function init() {
         applyConfig();
@@ -189,6 +205,7 @@
 
     function applyConfig() {
         const config = parseDatasetJson(container.dataset.config) || {};
+        hasCredentials = typeof config.hasCredentials === 'boolean' ? config.hasCredentials : null;
         if (config.badgeMap && typeof config.badgeMap === 'object') {
             badgeMap = { ...BADGE_MAP, ...config.badgeMap };
         } else {
@@ -257,10 +274,13 @@
         if (!filtersContainer) return;
 
         filtersContainer.innerHTML = '';
+        const childGroups = {};
 
         filterDefinitions.forEach(filter => {
+            if (filter.type === 'administrator-credentials' && !credentialsAvailable()) return;
             const btn = document.createElement('button');
             btn.className = 'wsu-filter-btn';
+            btn.type = 'button';
             btn.dataset.filter = filter.type;
             btn.setAttribute('aria-pressed', filter.type === 'all' ? 'true' : 'false');
 
@@ -273,15 +293,40 @@
                 const badgeClass = filter.badgeClass || filter.badge_class || '';
                 badge.className = `wsu-badge ${badgeClass}`.trim();
                 badge.textContent = filter.badge;
+                badge.setAttribute('aria-hidden', 'true');
                 btn.appendChild(badge);
             }
 
             const label = document.createElement('span');
             label.textContent = filter.label;
             btn.appendChild(label);
+            if (filter.parent) {
+                const parent = filterDefinitions.find(item => item.type === filter.parent);
+                if (parent) btn.setAttribute('aria-label', `${parent.label}: ${filter.label}`);
+            }
 
-            filtersContainer.appendChild(btn);
+            if (filterDefinitions.some(child => child.parent === filter.type)) {
+                const group = document.createElement('div');
+                group.className = 'wsu-filter-group';
+                group.setAttribute('role', 'group');
+                group.setAttribute('aria-label', filter.label);
+                group.appendChild(btn);
+                const children = document.createElement('div');
+                children.className = 'wsu-filter-children';
+                group.appendChild(children);
+                childGroups[filter.type] = children;
+                filtersContainer.appendChild(group);
+            } else {
+                (childGroups[filter.parent] || filtersContainer).appendChild(btn);
+            }
         });
+    }
+
+    function credentialsAvailable() {
+        if (hasCredentials !== null) return hasCredentials;
+        // Compatibility with callers supplying program data without the server config.
+        return programsData.some(program => (program.entries || []).some(entry =>
+            (entry.classifications || []).includes('administrator-credentials')));
     }
 
     function renderMainContent() {
@@ -413,11 +458,8 @@
         programData.shortnames.forEach(shortnameData => {
             const cleanShortname = getCleanShortname(shortnameData.shortname, programName);
 
-            const hasMatchingDegrees = shortnameData.entries.some(entry => {
-                if (currentFilter === 'all') return true;
-                const entryClassifications = entry.classifications || shortnameData.classifications || [];
-                return entryClassifications.includes(currentFilter);
-            });
+            const matchingEntries = shortnameData.entries.filter(entry => entryMatches(entry, shortnameData, programName));
+            const hasMatchingDegrees = matchingEntries.length > 0;
 
             if (!hasMatchingDegrees) {
                 return;
@@ -426,8 +468,8 @@
             const shortnameGroup = document.createElement('div');
             shortnameGroup.className = 'wsu-shortname-group';
 
-            const singleEntry = shortnameData.entries.length === 1;
-            const entryTitle = singleEntry && shortnameData.entries[0] ? shortnameData.entries[0].title : '';
+            const singleEntry = matchingEntries.length === 1;
+            const entryTitle = singleEntry ? matchingEntries[0].title : '';
             const hideLabel = singleEntry && cleanShortname && entryTitle && cleanShortname === entryTitle;
 
             if (!hideLabel && cleanShortname && cleanShortname !== programName) {
@@ -437,13 +479,7 @@
                 shortnameGroup.appendChild(shortnameLabel);
             }
 
-            shortnameData.entries.forEach(entry => {
-                if (currentFilter !== 'all') {
-                    const entryClassifications = entry.classifications || shortnameData.classifications || [];
-                    if (!entryClassifications.includes(currentFilter)) {
-                        return;
-                    }
-                }
+            matchingEntries.forEach(entry => {
 
                 const degreeEntry = document.createElement('div');
                 degreeEntry.className = 'wsu-degree-item';
@@ -459,6 +495,9 @@
                 row.appendChild(link);
 
                 const classifications = entry.classifications || [];
+                if (classifications.includes('graduate-certificate')) {
+                    degreeEntry.classList.add('wsu-degree-item--certificate');
+                }
                 const ordered = classificationOrder.filter(c => classifications.includes(c));
                 classifications.forEach(c => {
                     if (!ordered.includes(c)) {
@@ -477,6 +516,7 @@
                         badge.className = `wsu-badge ${badgeInfo.class}`;
                         badge.textContent = badgeInfo.text;
                         badge.setAttribute('aria-label', badgeInfo.label);
+                        badge.setAttribute('role', 'img');
                         badge.setAttribute('title', badgeInfo.label);
                         badges.appendChild(badge);
                     });
@@ -508,32 +548,19 @@
         return shortname;
     }
 
+    function entryMatches(entry, shortnameData, programName) {
+        const classifications = entry.classifications || shortnameData.classifications || [];
+        if (currentFilter !== 'all' && !classifications.includes(currentFilter)) return false;
+        const search = searchTerm.toLowerCase();
+        return !search || [programName, shortnameData.shortname, entry.title].some(value =>
+            String(value || '').toLowerCase().includes(search)
+        );
+    }
+
     function isProgramVisible(programData) {
-        if (currentFilter !== 'all') {
-            if (!programData.allClassifications.includes(currentFilter)) {
-                return false;
-            }
-        }
-
-        if (searchTerm) {
-            const searchLower = searchTerm.toLowerCase();
-            const programNameMatch = programData.programName.toLowerCase().includes(searchLower);
-
-            const shortnameMatch = programData.shortnames.some(shortname => {
-                if (shortname.shortname.toLowerCase().includes(searchLower)) {
-                    return true;
-                }
-                return shortname.entries.some(entry =>
-                    entry.title.toLowerCase().includes(searchLower)
-                );
-            });
-
-            if (!programNameMatch && !shortnameMatch) {
-                return false;
-            }
-        }
-
-        return true;
+        return programData.shortnames.some(shortname =>
+            shortname.entries.some(entry => entryMatches(entry, shortname, programData.programName))
+        );
     }
 
     function applyFilters() {

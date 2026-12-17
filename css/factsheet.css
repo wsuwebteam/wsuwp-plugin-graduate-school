@@ -1,0 +1,773 @@
+/*
+ * Public factsheet styles (loaded only on single factsheets).
+ *
+ * Builds on the WSU Web Design System: Montserrat, #262626 text, #a60f2d links with a
+ * #ca1237 underline, and crimson list markers. Everything here is scoped to .factsheet
+ * and uses class names the site's older Custom CSS does not target.
+ */
+
+.factsheet {
+	--fs-ink: #262626;
+	--fs-muted: #5e6a71;    /* WSU gray; 5.4:1 on white, 5.0:1 on the panel. */
+	--fs-crimson: #a60f2d;
+	--fs-accent: #ca1237;
+	--fs-line: #e3e3e3;
+	--fs-panel: #f5f5f5;
+	--fs-tint: #fbf1f3;
+	color: var(--fs-ink);
+}
+
+/* Screen-reader-only text (used by the new-tab marker). */
+.factsheet-screen-reader {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* Links: keep words whole (the theme sets overflow-wrap: anywhere on all links).
+   Buttons (.wsu-button) keep the theme's own colors. */
+.factsheet a:not(.wsu-button) {
+	color: var(--fs-crimson);
+	overflow-wrap: normal;
+	text-decoration: underline;
+	text-decoration-color: var(--fs-accent);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+}
+
+.factsheet a:not(.wsu-button):hover {
+	text-decoration-thickness: 2px;
+}
+
+.factsheet a.wsu-button {
+	overflow-wrap: normal;
+}
+
+.factsheet a:focus-visible,
+.factsheet .wsu-button:focus-visible {
+	outline: 2px solid var(--fs-crimson);
+	outline-offset: 3px;
+	border-radius: 2px;
+}
+
+.factsheet-external-icon {
+	display: inline-block;
+	width: 0.8em;
+	height: 0.8em;
+	margin-left: 0.2em;
+	vertical-align: -0.05em;
+}
+
+/* ---------- Apply state ----------
+ * Bold labels are <div>s, not <p>s: the site's Custom CSS forces
+ * `body p, body li { font-weight: 400 !important }`. */
+
+.factsheet-status-area {
+	margin: 0 0 2rem;
+}
+
+.factsheet .factsheet-apply-button {
+	margin: 0;
+}
+
+.factsheet-status {
+	max-width: 44rem;
+	padding: 1rem 1.25rem;
+	border: 1px solid #dcdcdc;
+	border-radius: 8px;
+	background: #f3f3f3;
+}
+
+.factsheet-status--accelerated,
+.factsheet-status--current {
+	background: var(--fs-tint);
+	border-color: #e7c4cb;
+}
+
+.factsheet .factsheet-status-detail {
+	margin: 0.25rem 0 0;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+}
+
+.factsheet .factsheet-status-text {
+	margin: 0;
+	font-size: 1.0625rem;
+	font-weight: 600;
+	line-height: 1.45;
+}
+
+.factsheet-status-action {
+	margin: 0.4rem 0 0;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+}
+
+/* ---------- Apply row ---------- */
+
+.factsheet-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem 1.5rem;
+}
+
+.factsheet a.factsheet-contact-link {
+	display: inline-block;
+	padding: 0.25rem 0;   /* 24px+ tap target. */
+	font-size: 1rem;
+}
+
+/* ---------- Campuses (one line) ---------- */
+
+.factsheet .factsheet-campuses {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.35rem 1.5rem;
+	margin: 0 0 1.75rem;
+	padding: 1.1rem 0 0;
+	border-top: 1px solid var(--fs-line);
+}
+
+.factsheet .factsheet-campuses-heading {
+	margin: 0;
+	font-size: 0.875rem;
+	font-weight: 700;
+	line-height: 1.4;
+}
+
+.factsheet .factsheet-campus-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.factsheet .factsheet-campus-list > li {
+	margin: 0;
+	padding: 0;
+	font-size: 1rem;
+	line-height: 1.5;
+}
+
+.factsheet .factsheet-plain-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.factsheet .factsheet-plain-list > li {
+	margin: 0;
+	padding: 0;
+}
+
+.factsheet-plain-list > li + li {
+	margin-top: 0.3rem;
+}
+
+.factsheet-link-list a {
+	display: inline-block;
+	padding: 0.1rem 0;   /* 24px+ tap targets (WCAG 2.5.8). */
+}
+
+/* ---------- Deadlines ----------
+ * Its own section. Each term has a heading on the left (above on phones) and gray blocks:
+ * one per campus group. Inside a block, each label sits small above its date, and the priority and
+ * program dates sit side by side. Bold text uses headings, <dt>/<dd>, and <div>, never <p>/<li>:
+ * the site's Custom CSS forces those to weight 400. */
+
+/* Padding inside width, so blocks never run past the section on narrow screens. */
+.factsheet .factsheet-deadlines,
+.factsheet .factsheet-deadlines *,
+.factsheet .factsheet-card,
+.factsheet .factsheet-support {
+	box-sizing: border-box;
+}
+
+.factsheet .factsheet-deadlines {
+	margin: 0 0 2.75rem;
+	padding: 1.75rem 2rem 0.5rem;
+	background: #fff;
+	border: 1px solid #d8dadd;
+	border-top: 4px solid var(--fs-crimson);
+	border-radius: 0 0 8px 8px;
+}
+
+.factsheet .factsheet-deadlines > h2 {
+	margin: 0 0 0.25rem;
+	font-size: 1.5rem;
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.factsheet .factsheet-deadlines dl,
+.factsheet .factsheet-deadlines dt,
+.factsheet .factsheet-deadlines dd,
+.factsheet .factsheet-deadlines h3,
+.factsheet .factsheet-deadlines h4 {
+	margin: 0;
+	padding: 0;
+}
+
+.factsheet .factsheet-term {
+	display: grid;
+	grid-template-columns: 8rem minmax(0, 1fr);
+	gap: 1.5rem;
+	padding: 1.4rem 0;
+	border-bottom: 1px solid #d8dadd;
+}
+
+.factsheet .factsheet-term:last-child {
+	border-bottom: 0;
+}
+
+.factsheet .factsheet-deadlines .factsheet-term-name {
+	padding-top: 1rem;
+	font-size: 1.25rem;
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.factsheet .factsheet-blocks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+
+.factsheet .factsheet-block {
+	/* One fixed width for every block: wide enough for two of the longest dates ("September 30"),
+	 * so blocks line up and dates never wrap. */
+	flex: 0 0 25rem;
+	max-width: 100%;
+	min-width: 0;
+	padding: 1.1rem 1.25rem;
+	background: var(--fs-panel);
+	border-radius: 5px;
+}
+
+.factsheet .factsheet-block--single {
+	flex-basis: 13.5rem;   /* One date (older values): a small block, not a wide empty one. */
+}
+
+/* Older free-text values wrap like a sentence, in a wider block at text size. */
+.factsheet .factsheet-block--text {
+	flex: 0 1 34rem;
+}
+
+.factsheet .factsheet-block--text .factsheet-date-list {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.factsheet .factsheet-deadlines .factsheet-date-list dd.factsheet-date-text {
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: 1.5;
+	white-space: normal;
+	overflow-wrap: break-word;
+}
+
+.factsheet .factsheet-deadlines .factsheet-block-campus {
+	margin-bottom: 0.75rem;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.factsheet .factsheet-date-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+	gap: 1rem;
+}
+
+.factsheet .factsheet-deadlines .factsheet-date-list dt,
+.factsheet .factsheet-deadlines .factsheet-rolling-list dt {
+	margin-bottom: 0.3rem;
+	font-size: 0.875rem;
+	font-weight: 400;
+	line-height: 1.4;
+	color: #56616a;   /* 5.8:1 on the block gray. */
+}
+
+.factsheet .factsheet-deadlines .factsheet-date-list dd,
+.factsheet .factsheet-deadlines .factsheet-rolling-list dd {
+	white-space: nowrap;
+	font-size: 1.375rem;
+	font-weight: 650;
+	line-height: 1.25;
+	color: var(--fs-ink);
+	font-variant-numeric: tabular-nums;
+}
+
+.factsheet .factsheet-deadlines .factsheet-deadline-policy {
+	display: inline-block;
+	margin: 0 0 0.75rem;
+	padding: 0.3rem 0.75rem;
+	font-size: 1rem;
+	font-weight: 400;
+	line-height: 1.4;
+	color: var(--fs-crimson);
+	background: var(--fs-tint);
+	border-radius: 4px;
+}
+
+.factsheet .factsheet-deadlines .factsheet-deadline-text {
+	margin-bottom: 0.5rem;
+}
+
+/* Every term rolling: say it once, then each term's closing date. */
+.factsheet .factsheet-rolling {
+	padding: 1.25rem 0 1.5rem;
+}
+
+.factsheet .factsheet-deadlines .factsheet-rolling-title {
+	margin: 0 0 0.75rem;
+	font-size: 1rem;
+	font-weight: 400;
+	line-height: 1.4;
+}
+
+.factsheet .factsheet-rolling-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, 13.5rem);   /* Same width for every term; fits "September 30". */
+	gap: 1rem;
+}
+
+.factsheet .factsheet-rolling-list > div {
+	padding: 1rem 1.25rem;
+	background: var(--fs-panel);
+	border-radius: 5px;
+}
+
+.factsheet .factsheet-deadlines .factsheet-rolling-list dt {
+	font-weight: 600;
+	color: var(--fs-ink);
+}
+
+/* ---------- Overview: description beside By the numbers ---------- */
+
+.factsheet .factsheet-overview {
+	margin: 0 0 2.5rem;
+}
+
+.factsheet .factsheet-overview--pair {
+	display: grid;
+	grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr);
+	gap: 3rem;
+	align-items: start;
+}
+
+.factsheet .factsheet-overview .factsheet-card {
+	margin: 0;
+}
+
+/* ---------- Help cards: Contacts, Program links, Testing requirements ---------- */
+
+.factsheet .factsheet-support {
+	/* Two balanced columns: short cards (Contacts, Program links) stack beside a tall one
+	 * (Testing requirements) instead of leaving empty space under three equal columns. */
+	columns: 2 18rem;
+	column-gap: 1.25rem;
+	margin: 0 0 2.75rem;
+}
+
+.factsheet .factsheet-support .factsheet-card {
+	display: block;
+	margin: 0 0 1.25rem;
+	break-inside: avoid;   /* Keep each card whole within one column. */
+}
+
+/* ---------- Reading column ---------- */
+
+.factsheet-support + .factsheet-section,
+.factsheet-section + .factsheet-section {
+	margin-top: 0;
+	padding-top: 2.25rem;
+	border-top: 1px solid var(--fs-line);
+}
+
+.factsheet-section + .factsheet-section {
+	margin-top: 2.5rem;
+}
+
+.factsheet .factsheet-section > h2 {
+	margin: 0 0 0.9rem;
+	font-size: 1.5rem;
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: -0.005em;
+}
+
+.factsheet-prose {
+	max-width: 68ch;
+	font-size: 1.0625rem;
+	line-height: 1.7;
+}
+
+.factsheet-prose > :first-child {
+	margin-top: 0;
+}
+
+.factsheet-prose > :last-child {
+	margin-bottom: 0;
+}
+
+.factsheet .factsheet-prose p {
+	margin: 0 0 1em;
+}
+
+.factsheet .factsheet-prose h3 {
+	margin: 1.6em 0 0.45em;
+	font-size: 1.1875rem;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.factsheet .factsheet-prose ul,
+.factsheet .factsheet-prose ol {
+	margin: 0 0 1em;
+	padding-left: 1.35em;
+}
+
+.factsheet .factsheet-prose li {
+	margin: 0.35em 0;
+	padding-left: 0.2em;
+}
+
+.factsheet .factsheet-prose li > p {
+	margin: 0;
+}
+
+.factsheet-prose strong {
+	font-weight: 700;
+}
+
+/* Simple tables kept from older content (for example, program facts). */
+.factsheet-table-wrap {
+	margin: 1.25em 0;
+	overflow-x: auto;
+	border: 1px solid var(--fs-line);
+	border-radius: 8px;
+}
+
+.factsheet-prose table {
+	width: 100%;
+	margin: 0;
+	border-collapse: collapse;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+}
+
+.factsheet-prose th,
+.factsheet-prose td {
+	padding: 0.65rem 0.9rem;
+	text-align: left;
+	vertical-align: top;
+	border-bottom: 1px solid var(--fs-line);
+}
+
+.factsheet-prose tr:last-child > th,
+.factsheet-prose tr:last-child > td {
+	border-bottom: 0;
+}
+
+.factsheet-prose thead th {
+	background: var(--fs-panel);
+	font-weight: 700;
+}
+
+.factsheet-prose tbody th,
+.factsheet-prose tbody td:first-child:not(:only-child) {
+	width: 38%;
+	font-weight: 600;
+}
+
+.factsheet .factsheet-prose td p,
+.factsheet .factsheet-prose th p {
+	margin: 0;
+}
+
+/* ---------- Cards ---------- */
+
+.factsheet-card {
+	margin: 0 0 1.5rem;
+	padding: 1.5rem;
+	background: #fff;
+	border: 1px solid var(--fs-line);
+	border-radius: 10px;
+}
+
+.factsheet .factsheet-card h2 {
+	margin: 0 0 1rem;
+	font-size: 1.0625rem;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.factsheet .factsheet-card h3 {
+	margin: 1.15rem 0 0.35rem;
+	font-size: 0.875rem;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.factsheet .factsheet-card h2 + h3 {
+	margin-top: 0;
+}
+
+.factsheet .factsheet-card p {
+	margin: 0 0 0.75rem;
+	font-size: 0.9375rem;
+	line-height: 1.6;
+}
+
+.factsheet .factsheet-card p:last-child {
+	margin-bottom: 0;
+}
+
+.factsheet-numbers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.25rem 2.5rem;
+	margin: 0;
+}
+
+.factsheet-number-item {
+	display: flex;
+	flex-direction: column;
+}
+
+.factsheet .factsheet-number {
+	order: -1;
+	margin: 0;
+	font-size: 2.25rem;
+	font-weight: 700;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+
+.factsheet-number-item dt {
+	max-width: 10rem;
+	margin: 0.4rem 0 0;
+	font-size: 0.8125rem;
+	line-height: 1.35;
+	color: var(--fs-muted);
+}
+
+.factsheet .factsheet-test-list {
+	list-style: none;
+	margin: 0.75rem 0 0;
+	padding: 0;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+}
+
+/* Scores sit in two columns when the card is wide enough, so a long list doesn't make the card tower over its neighbors. */
+.factsheet .factsheet-support .factsheet-test-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+	column-gap: 1.25rem;
+}
+
+.factsheet .factsheet-test-list > li {
+	margin: 0;
+	padding: 0.5rem 0;
+	border-top: 1px solid var(--fs-line);
+}
+
+.factsheet-test-name {
+	font-weight: 600;
+}
+
+.factsheet-test-note {
+	display: block;
+	font-size: 0.875rem;
+	color: var(--fs-muted);
+}
+
+.factsheet-contacts {
+	scroll-margin-top: 6rem;
+}
+
+.factsheet-contacts:focus {
+	outline: none;
+}
+
+.factsheet .factsheet-contact-list > li {
+	padding: 0.75rem 0;
+	border-top: 1px solid var(--fs-line);
+}
+
+.factsheet .factsheet-contact-list > li:first-child {
+	padding-top: 0;
+	border-top: 0;
+}
+
+.factsheet .factsheet-contact-list > li + li {
+	margin-top: 0;
+}
+
+.factsheet .factsheet-contact-list > li:last-child {
+	padding-bottom: 0;
+}
+
+.factsheet-contact-name {
+	display: block;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+/* Long addresses and pasted URLs in cards may break anywhere (outranks the whole-word link rule). */
+.factsheet .factsheet-card,
+.factsheet .factsheet-card a:not(.wsu-button) {
+	overflow-wrap: anywhere;
+}
+
+.factsheet a.factsheet-contact-email {
+	display: inline-block;
+	max-width: 100%;
+	padding: 0.15rem 0;
+	font-size: 0.9375rem;
+	overflow-wrap: anywhere;
+}
+
+/* ---------- Tablet and phone ---------- */
+
+@media (max-width: 782px) {
+	.factsheet-status-area {
+		margin-bottom: 1.5rem;
+	}
+
+	.factsheet-status {
+		max-width: none;
+	}
+
+	.factsheet .factsheet-campuses {
+		margin-bottom: 1.5rem;
+	}
+
+	.factsheet .factsheet-deadlines {
+		margin-bottom: 2rem;
+		padding: 1.25rem 0.9rem 0.25rem;
+	}
+
+	.factsheet .factsheet-term {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+		padding: 1.25rem 0;
+	}
+
+	.factsheet .factsheet-deadlines .factsheet-term-name {
+		padding-top: 0;
+	}
+
+	.factsheet .factsheet-block,
+	.factsheet .factsheet-block--single {
+		flex: 1 1 100%;
+		padding: 0.85rem 0.9rem;
+	}
+
+	.factsheet .factsheet-date-list {
+		grid-template-columns: repeat(auto-fit, minmax(7.75rem, 1fr));
+		gap: 0.6rem;
+	}
+
+	.factsheet .factsheet-rolling-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.factsheet .factsheet-block--single .factsheet-date-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.factsheet .factsheet-deadlines .factsheet-date-list dt {
+		font-size: 0.8125rem;
+		white-space: nowrap;
+	}
+
+	.factsheet .factsheet-deadlines .factsheet-date-list dd,
+	.factsheet .factsheet-deadlines .factsheet-rolling-list dd {
+		font-size: 1.0625rem;
+	}
+
+	.factsheet .factsheet-rolling-list > div {
+		flex: 1 1 100%;
+		min-width: 0;
+		display: flex;
+		align-items: baseline;
+		gap: 0.75rem;
+		padding: 0.75rem 0.85rem;
+	}
+
+	.factsheet .factsheet-deadlines .factsheet-rolling-list dt {
+		min-width: 4.25rem;
+		margin: 0;
+	}
+
+	.factsheet .factsheet-overview--pair {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.5rem;
+	}
+
+	.factsheet .factsheet-overview {
+		margin-bottom: 2rem;
+	}
+
+	.factsheet .factsheet-support {
+		margin-bottom: 2rem;
+	}
+
+	.factsheet .factsheet-section > h2 {
+		font-size: 1.3125rem;
+	}
+
+	.factsheet-prose {
+		font-size: 1rem;
+		line-height: 1.65;
+	}
+
+	.factsheet-card {
+		padding: 1.25rem;
+	}
+}
+
+/* Very narrow screens: stack the pair. */
+@media (max-width: 359px) {
+	.factsheet .factsheet-date-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* ---------- Print ---------- */
+
+@media print {
+	.factsheet-status {
+		background: none;
+	}
+
+	.factsheet .factsheet-block,
+	.factsheet .factsheet-rolling-list > div {
+		background: none;
+		border: 1px solid #999;
+	}
+
+	.factsheet-prose a[href^="http"]::after,
+	.factsheet-link-list a[href^="http"]::after {
+		content: " (" attr(href) ")";
+		font-size: 0.85em;
+		overflow-wrap: anywhere;
+	}
+
+	.factsheet-status-action,
+	.factsheet-contact-link {
+		display: none;
+	}
+}

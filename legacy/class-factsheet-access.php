@@ -31,56 +31,24 @@ class WSUWP_Factsheet_Access {
 	/**
 	 * Determines if a user is a restricted contributor.
 	 *
-	 * A user is considered a restricted contributor if:
-	 * - They are assigned as a factsheet team member, OR
-	 * - They have a WordPress role of 'contributor', 'author', or 'editor' (only 'administrator' has full access)
-	 *
-	 * Restricted users cannot edit (on existing factsheets only):
-	 * - Factsheet title
-	 * - Factsheet display name
-	 * - Include in programs list
-	 * - Program Names taxonomy
-	 * - Degree Types taxonomy
-	 *
-	 * Note: No restrictions apply when creating a NEW factsheet or editing a DRAFT - all fields are editable.
+	 * A user is locked when they do not have manage_options.
+	 * Administrators and multisite super admins are not locked.
+	 * Drafts are locked the same way as published factsheets.
 	 *
 	 * @since 1.6.0
+	 * @since 1.3.0 Lock is manage_options only. The draft exception and role lists are gone.
 	 *
 	 * @param int      $user_id The user ID to check.
-	 * @param int|null $post_id Optional. The post ID for team membership check.
+	 * @param int|null $post_id Unused. Kept so existing callers do not change.
 	 *
-	 * @return bool True if the user is a restricted contributor, false otherwise.
+	 * @return bool True when the user cannot edit administrator-only fields.
 	 */
 	public static function user_is_restricted_contributor( $user_id, $post_id = null ) {
-		// No restrictions for new posts or drafts - allow full access when creating/drafting a factsheet
-		$post_status = $post_id ? get_post_status( $post_id ) : '';
-		if ( empty( $post_id ) || in_array( $post_status, array( 'auto-draft', 'draft' ), true ) ) {
+		unset( $post_id );
+		if ( user_can( $user_id, 'manage_options' ) ) {
 			return false;
 		}
-
-		// Check WordPress role first. Administrators are never restricted.
-		$user = new WP_User( $user_id );
-		$restricted_roles = array( 'subscriber', 'contributor' );
-		$unrestricted_roles = array( 'administrator' );
-
-		foreach ( $unrestricted_roles as $role ) {
-			if ( in_array( $role, $user->roles, true ) ) {
-				return false;
-			}
-		}
-
-		// Check team membership (if post_id provided) for non-admin users.
-		if ( $post_id && self::user_is_eam_user( $user_id, $post_id ) ) {
-			return true;
-		}
-
-		foreach ( $restricted_roles as $role ) {
-			if ( in_array( $role, $user->roles, true ) ) {
-				return true;
-			}
-		}
-
-		return false;
+		return true;
 	}
 
 	/**
@@ -104,5 +72,28 @@ class WSUWP_Factsheet_Access {
 		}
 
 		return $allowed;
+	}
+
+	/**
+	 * Team members may edit the Global Campus URL only when the saved campus is Yes.
+	 *
+	 * The saved value is checked, never the posted one.
+	 *
+	 * @param bool   $allowed   Whether the user may update the meta.
+	 * @param string $meta_key  Meta key.
+	 * @param int    $object_id Post ID.
+	 * @param int    $user_id   User ID.
+	 * @return bool
+	 */
+	public static function can_edit_global_campus_url( $allowed, $meta_key, $object_id, $user_id ) {
+		unset( $meta_key );
+		if ( user_can( $user_id, 'manage_options' ) ) {
+			return $allowed;
+		}
+		$locations = get_post_meta( $object_id, 'gsdp_locations', true );
+		if ( is_array( $locations ) && isset( $locations['Global Campus (online)'] ) && 'Yes' === $locations['Global Campus (online)'] ) {
+			return $allowed;
+		}
+		return false;
 	}
 }

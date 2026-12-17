@@ -9,6 +9,14 @@
 
 class WSUWP_Factsheet_Sanitizer {
 
+	/** Reject invalid audience values; never silently turn a restriction into direct admission. */
+	public static function block_invalid_certificate_admission( $check, $post_id, $key, $value ) {
+		if ( 'gsdp_certificate_admission' === $key && ! WSUWP_Factsheet_Format::is_certificate_admission( $value ) ) {
+			return false;
+		}
+		return $check;
+	}
+
 	/**
 	 * Sanitizes a GPA value.
 	 *
@@ -17,6 +25,28 @@ class WSUWP_Factsheet_Sanitizer {
 	 * @param string $gpa The unsanitized GPA.
 	 * @return string The sanitized GPA.
 	 */
+	/**
+	 * Keep 0, 1, and 2. Other values remain uncoerced so validation can reject them.
+	 *
+	 * @param mixed $value Posted value.
+	 * @return mixed
+	 */
+	public static function sanitize_accepting_applications( $value ) {
+		if ( is_string( $value ) ) {
+			$value = trim( $value );
+		}
+		if ( 0 === $value || '0' === $value ) {
+			return 0;
+		}
+		if ( 1 === $value || '1' === $value ) {
+			return 1;
+		}
+		if ( 2 === $value || '2' === $value ) {
+			return 2;
+		}
+		return $value;
+	}
+
 	public static function sanitize_gpa( $gpa ) {
 		$dot_count = substr_count( $gpa, '.' );
 
@@ -75,26 +105,10 @@ class WSUWP_Factsheet_Sanitizer {
 		$clean_deadlines = array();
 
 		foreach ( $deadlines as $deadline ) {
-			$clean_deadline = array();
-
-			if ( isset( $deadline['semester'] ) && in_array( $deadline['semester'], array( 'None', 'Fall', 'Spring', 'Summer' ), true ) ) {
-				$clean_deadline['semester'] = $deadline['semester'];
-			} else {
-				$clean_deadline['semester'] = 'None';
+			$clean_deadline = self::build_deadline_row( $deadline );
+			if ( null === $clean_deadline ) {
+				continue;
 			}
-
-			if ( isset( $deadline['deadline'] ) ) {
-				$clean_deadline['deadline'] = sanitize_text_field( $deadline['deadline'] );
-			} else {
-				$clean_deadline['deadline'] = '';
-			}
-
-			if ( isset( $deadline['international'] ) ) {
-				$clean_deadline['international'] = sanitize_text_field( $deadline['international'] );
-			} else {
-				$clean_deadline['international'] = '';
-			}
-
 			$clean_deadlines[] = $clean_deadline;
 		}
 
@@ -117,30 +131,101 @@ class WSUWP_Factsheet_Sanitizer {
 		$clean_deadlines_prog = array();
 
 		foreach ( $deadlines_prog as $deadline_prog ) {
-			$clean_deadline_prog = array();
-
-			if ( isset( $deadline_prog['semester'] ) && in_array( $deadline_prog['semester'], array( 'None', 'Fall', 'Spring', 'Summer' ), true ) ) {
-				$clean_deadline_prog['semester'] = $deadline_prog['semester'];
-			} else {
-				$clean_deadline_prog['semester'] = 'None';
+			$clean_deadline_prog = self::build_deadline_row( $deadline_prog );
+			if ( null === $clean_deadline_prog ) {
+				continue;
 			}
-
-			if ( isset( $deadline_prog['deadline_prog'] ) ) {
-				$clean_deadline_prog['deadline_prog'] = sanitize_text_field( $deadline_prog['deadline_prog'] );
-			} else {
-				$clean_deadline_prog['deadline_prog'] = '';
-			}
-
-			if ( isset( $deadline_prog['international'] ) ) {
-				$clean_deadline_prog['international'] = sanitize_text_field( $deadline_prog['international'] );
-			} else {
-				$clean_deadline_prog['international'] = '';
-			}
-
 			$clean_deadlines_prog[] = $clean_deadline_prog;
 		}
 
 		return $clean_deadlines_prog;
+	}
+
+	/**
+	 * Turn one posted deadline row into the stored shape, or null when the term has no date.
+	 *
+	 * @param array $row Posted or stored row.
+	 * @return array|null
+	 */
+	public static function build_deadline_row( $row ) {
+		if ( ! is_array( $row ) ) {
+			return null;
+		}
+
+		$semester = '';
+		if ( isset( $row['semester'] ) && in_array( $row['semester'], array( 'Fall', 'Spring', 'Summer' ), true ) ) {
+			$semester = $row['semester'];
+		}
+		if ( '' === $semester ) {
+			return null;
+		}
+
+		$international = isset( $row['international'] ) ? sanitize_text_field( $row['international'] ) : '';
+		$deadline      = '';
+		$uses_controls = isset( $row['month'] ) || isset( $row['mode'] ) || isset( $row['legacy'] );
+
+		if ( $uses_controls ) {
+			$mode  = isset( $row['mode'] ) ? sanitize_text_field( $row['mode'] ) : 'date';
+			$month = isset( $row['month'] ) ? sanitize_text_field( $row['month'] ) : '';
+			$day   = isset( $row['day'] ) ? absint( $row['day'] ) : 0;
+
+			if ( 'rolling' === $mode ) {
+				$deadline = 'Rolling';
+			} elseif ( 'none' === $mode ) {
+				$deadline = '';
+			} elseif ( '' !== $month && $day > 0 ) {
+				$parsed = WSUWP_Factsheet_Format::parse_deadline( $month . ' ' . $day, $semester );
+				if ( 'date' === $parsed['kind'] ) {
+					$deadline = $parsed['display'];
+				}
+			} elseif ( isset( $row['legacy'] ) && '' !== $row['legacy'] ) {
+				$deadline = sanitize_text_field( $row['legacy'] );
+			}
+		} elseif ( isset( $row['deadline'] ) && '' !== $row['deadline'] ) {
+			$deadline = sanitize_text_field( $row['deadline'] );
+		} elseif ( isset( $row['deadline_prog'] ) && '' !== $row['deadline_prog'] ) {
+			$deadline = sanitize_text_field( $row['deadline_prog'] );
+		}
+
+		if ( '' === $deadline && '' === trim( (string) $international ) ) {
+			return null;
+		}
+
+		return array(
+			'semester'      => $semester,
+			'deadline'      => $deadline,
+			'international' => $international,
+		);
+	}
+
+	/**
+	 * Keep only the shared allowed tags. Used when a text block is saved.
+	 *
+	 * @param string $value Posted HTML.
+	 * @return string
+	 */
+	public static function sanitize_text_block( $value ) {
+		return WSUWP_Factsheet_Format::clean_html( (string) $value, false );
+	}
+
+	/**
+	 * Refuse new accepting-applications values other than 0, 1, or 2. Legacy 3 is read separately.
+	 *
+	 * @param null|bool $check      Short-circuit value.
+	 * @param int       $object_id  Post ID.
+	 * @param string    $meta_key   Meta key.
+	 * @param mixed     $meta_value New value.
+	 * @return null|bool
+	 */
+	public static function block_invalid_accepting( $check, $object_id, $meta_key, $meta_value ) {
+		unset( $object_id );
+		if ( 'gsdp_accepting_applications' !== $meta_key ) {
+			return $check;
+		}
+		if ( WSUWP_Factsheet_Format::is_accepting_value( $meta_value ) ) {
+			return $check;
+		}
+		return false;
 	}
 
 	/**
