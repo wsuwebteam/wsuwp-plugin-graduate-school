@@ -1,318 +1,567 @@
-.factsheet-group,
-.factsheet-primary-inputs {
-	display: flex;
-	flex-direction: row;
-	flex-wrap: wrap;
-	justify-content: flex-start;
-	align-items: flex-start;
+/*
+ * Factsheet edit screen (wp-admin).
+ * Follows WordPress admin conventions: labels above fields, one column,
+ * fieldset groups with legends, core button and notice styles.
+ */
+
+/* ---------- Groups ---------- */
+
+#factsheet-primary .inside {
+	margin: 0;
+	padding: 0 16px 8px;
 }
 
-.factsheet-group {
-	background: #f5f5f5;
-	padding: 0 10px;
-	margin-top: 20px;
+.factsheet-primary-inputs {
+	display: block;
+}
+
+.gsdp-group {
+	margin: 0;
+	padding: 20px 0 24px;
+	border: 0;
+	border-top: 1px solid #dcdcde;
+	min-width: 0;
+}
+
+.gsdp-group:first-of-type {
+	border-top: 0;
+}
+
+.gsdp-group-legend {
+	float: left;          /* Lets the legend sit inside the fieldset like a heading. */
 	width: 100%;
+	margin: 0 0 14px;
+	padding: 0;
+	font-size: 15px;
+	font-weight: 600;
+	color: #1d2327;
+}
+
+.gsdp-group-fields {
+	clear: both;
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+}
+
+.gsdp-group--grid .gsdp-group-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	gap: 16px 24px;
+}
+
+.gsdp-group-help {
+	margin: 12px 0 0;
 }
 
 .factsheet-primary-input {
-	flex-basis: 50%;
-	padding-bottom: 10px;
+	min-width: 0;
 }
 
-.factsheet-deadlines,
-.factsheet-requirements,
-.factsheet-string, .factsheet-deadlines_prog {
-	flex-basis: 100%;
-}
+/* ---------- Fields ---------- */
 
-.factsheet-textarea {
-	padding-top: 20px;
-	flex-basis: 100%;
-	padding-bottom: 20px;
-}
-
-.factsheet-float,
-.factsheet-int,
-.factsheet-bool,
-.factsheet-string {
-	font-size: 1.2em;
-	line-height: 1.3;
-	margin-top: 1em;
-}
-
-.factsheet-label,
-.factsheet-primary-input label {
-	font-size: 1.1em;
-	font-weight: 400;
-	color: #333;
-	padding-right: 1em;
-}
-
-.factsheet-label {
-	font-size: 1.3em;
+.gsdp-field-label {
 	display: block;
-	width: 100%;
-	padding: 0 0 .5em;
-	line-height: 1;
+	margin: 0 0 6px;
+	font-weight: 600;
+	color: #1d2327;
 }
 
-.factsheet-textarea label {
-	font-size: 1.1rem;
+.factsheet-primary-input .large-text {
+	width: 100%;
+	max-width: 46rem;
+}
+
+.factsheet-primary-input .small-text {
+	width: 7em;
+}
+
+.factsheet-primary-input .description {
+	margin: 6px 0 0;
+}
+
+.factsheet-primary-input input[aria-invalid="true"],
+.factsheet-primary-input select[aria-invalid="true"],
+.gsdp-table input[aria-invalid="true"],
+.gsdp-table select[aria-invalid="true"] {
+	border-color: #d63638;
+	box-shadow: 0 0 0 1px #d63638;
+}
+
+.gsdp-field-error {
+	margin: 6px 0 0;
+	color: #b32d2e;
 	font-weight: 600;
 }
 
-.factsheet-float input,
-.factsheet-int input,
-.factsheet-bool select {
-	float: right;
-	line-height: 1.3;
-	margin-right: 4rem;
-	width: 55px;
+/* ---------- Accepting applications ---------- */
+
+.gsdp-accepting {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
 }
 
-.factsheet-string input {
-	line-height: 1.3;
-	margin-top: .75em;
-	margin-bottom: .75em;
+.gsdp-accepting legend {
+	padding: 0;
+}
+
+.gsdp-choice-cards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+	max-width: 640px;
+}
+
+@media (max-width: 600px) {
+	.gsdp-choice-cards {
+		grid-template-columns: 1fr;
+	}
+}
+
+.gsdp-choice {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	padding: 12px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	cursor: pointer;
+}
+
+.gsdp-choice:has(input:checked) {
+	border-color: #2271b1;
+	background: #f0f6fc;
+	box-shadow: 0 0 0 1px #2271b1;
+}
+
+.gsdp-choice input {
+	margin: 2px 0 0;
+}
+
+.gsdp-choice-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	line-height: 1.4;
+}
+
+.gsdp-choice-text span {
+	color: #50575e;
+}
+
+.gsdp-preview {
+	margin: 10px 0 0;
+	padding: 10px 12px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+}
+
+.gsdp-preview-label {
+	font-weight: 600;
+}
+
+/* ---------- Campuses ---------- */
+
+.gsdp-campus-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 10px 32px;
+}
+
+.gsdp-campus {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 4px 0;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.gsdp-campus select {
+	min-width: 9em;
+}
+
+/* ---------- Tables (deadlines and repeating rows) ---------- */
+
+.gsdp-table-wrap {
+	max-width: 100%;
+}
+
+.gsdp-table {
 	width: 100%;
+	border-collapse: collapse;
 }
 
-input[name="gsdp_degree_shortname"],
-input[name="gsdp_degree_url"],
-input[name="gsdp_application_url"],
-input[name="gsdp_program_handbook_url"], input[name="gsdp_student_learning_outcome_url"]{
-	width: 60%;
-	max-width: 500px;
-	min-width: 200px;
+.gsdp-caption {
+	padding: 0 0 8px;
+	text-align: left;
+	font-weight: 600;
+	color: #1d2327;
 }
 
-.factsheet-locations-wrapper,
-.factsheet-deadlines-wrapper,
-.factsheet-deadlines_prog-wrapper,
-.factsheet-requirements-wrapper {
-	padding-top: 1em;
+.gsdp-table th,
+.gsdp-table td {
+	padding: 8px 10px 8px 0;
+	text-align: left;
+	vertical-align: top;
 }
 
-.factsheet-locations-field,
-.factsheet-requirements-field,.factsheet-requirements-gre-field, .add-factsheet-deadlines_prog-field,
-.factsheet-deadlines-field{
+.gsdp-table thead th {
+	font-weight: 600;
+	border-bottom: 1px solid #dcdcde;
+}
+
+.gsdp-table tbody tr + tr th,
+.gsdp-table tbody tr + tr td {
+	border-top: 1px solid #f0f0f1;
+}
+
+.gsdp-table tbody th {
+	width: 6em;
+	font-weight: 600;
+}
+
+.gsdp-table input.regular-text {
+	width: 100%;
+	max-width: 22rem;
+}
+
+.gsdp-row-actions {
+	width: 5em;
+	text-align: right;
+}
+
+.gsdp-remove-row {
+	color: #b32d2e;
+	text-decoration: underline;
+	min-height: 30px;
+}
+
+.gsdp-rows + .gsdp-rows {
+	margin-top: 22px;
+}
+
+.gsdp-rows-actions {
+	margin: 8px 0 0;
+}
+
+.gsdp-date {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.gsdp-date select {
+	min-width: 0;
+}
+
+/* ---------- Deadlines (one card per term) ---------- */
+
+.gsdp-dl-intro {
+	margin: 0 0 12px;
+	max-width: 60rem;
+}
+
+.gsdp-dl-old {
+	margin: 0 0 16px;
+	padding: 10px 14px;
+	background: #fcf9e8;
+	border-left: 4px solid #dba617;
+}
+
+.gsdp-dl-old-title {
+	margin: 0 0 4px;
+}
+
+.gsdp-dl-old ul {
+	margin: 0;
+	padding-left: 1.2em;
+	list-style: disc;
+}
+
+.gsdp-dl-confirmed {
+	margin: 0 0 12px;
+	color: #50575e;
+}
+
+.gsdp-dl-terms {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	gap: 16px;
+	align-items: start;
+}
+
+.gsdp-dl-terms[hidden] {
+	display: none;
+}
+
+.gsdp-dl-term {
+	min-width: 0;
+	padding: 14px 16px 16px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+}
+
+.gsdp-dl-term-name {
+	margin: 0 0 12px;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.gsdp-dl-label {
 	display: block;
-	margin-bottom: .5em;
+	margin: 0 0 6px;
+	padding: 0;
+	font-weight: 600;
+	color: #1d2327;
 }
 
-.factsheet-requirements-field input,.factsheet-requirements-gre-field input,
-.factsheet-deadlines-field input, .factsheet-deadlines_prog-field input{
-	height: 28px;
-	margin: 0 10px .5em 0;
-	width: calc(100% - 100px);
+.gsdp-dl-sublabel {
+	display: block;
+	margin: 0 0 4px;
+	font-size: 13px;
+	color: #1d2327;
 }
 
-.factsheet-locations-field select,.factsheet-requirements-gre-field select, 
-.factsheet-deadlines-field select {
-	margin: 0 5px .3em 0;
-	width: 115px;
-	max-width: 115px;
+.gsdp-dl-field .description,
+.gsdp-dl-priority .description,
+.gsdp-dl-campuses > .description {
+	margin: 6px 0 0;
 }
 
-.factsheet-locations-field label {
-	width: 35%;
+.gsdp-dl-show {
+	margin: 16px 0 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+
+.gsdp-dl-choice + .gsdp-dl-choice {
+	margin-top: 6px;
+}
+
+.gsdp-dl-choice > label {
 	display: inline-block;
+	padding: 2px 0;   /* 24px+ targets */
+	line-height: 1.5;
 }
 
-.factsheet-gscontacts-field input{
-	width: 100%;
-	display: inline-block;
-
-
+.gsdp-dl-priority {
+	margin: 6px 0 4px 24px;
 }
 
-.factsheet-gscontacts-field label{
-	width: 100%;
-	display: inline-block;
-
-
+.gsdp-dl-priority[hidden],
+.gsdp-dl-campus-dates[hidden] {
+	display: none;
 }
 
-.factsheet-deadlines-field input {
-	max-width: calc((100% - 210px) / 2);
+.gsdp-dl-campuses {
+	margin: 16px 0 0;
+	padding: 12px 0 0;
+	border-top: 1px solid #f0f0f1;
 }
 
-.factsheet-deadlines_prog-field input{
-	max-width: calc((100% - 210px) / 2);
-
+.gsdp-dl-campuses > .gsdp-dl-label {
+	margin: 0;
 }
 
-.factsheet-requirements-field input:first-of-type, .factsheet-requirements-gre-field input:first-of-type {
-	width: 75px;
-	max-width: 75px;
+.gsdp-dl-campus-list:not(:empty) {
+	margin: 10px 0 0;
 }
 
-.factsheet-requirements-field input , .factsheet-requirements-gre-field input{
-	max-width: calc((50% - 175px) / 2);
+.gsdp-dl-campus-row {
+	padding: 10px 12px;
+	background: #f6f7f7;
+	border-radius: 4px;
 }
 
-.add-factsheet-deadlines-field {
-	width: calc(38% / 2);
-	max-width: 50px;
+.gsdp-dl-campus-row + .gsdp-dl-campus-row {
+	margin-top: 8px;
 }
 
-.add-factsheet-gscontacts-field{
-	width: calc(38% / 2);
-	max-width: 50px;
+.gsdp-dl-campus-pick label {
+	display: block;
+	margin: 0 0 4px;
+	font-size: 13px;
 }
 
-.add-factsheet-requirements-field {
-	width: calc(38% / 2);
-	max-width: 50px;
+.gsdp-dl-campus-mode {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 10px 0 0;
+	padding: 0;
+	border: 0;
 }
 
-.remove-factsheet-requirements-field,
-.remove-factsheet-deadlines-field, .remove-factsheet-deadlines_prog-field {
-	color: #0073aa;
-	cursor: pointer;
+.gsdp-dl-campus-dates {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 10px 0 0 24px;
 }
 
-.remove-factsheet-requirements-field:hover,
-.remove-factsheet-deadlines-field:hover {
-	color: #00a0d2;
+.gsdp-dl-campus-dates .gsdp-dl-priority {
+	margin: 0;
 }
 
-.add-factsheet-requirements-gre-field {
-	width: calc(38% / 2);
-	max-width: 50px;
+.gsdp-dl-campus-remove {
+	margin: 8px 0 0;
 }
 
-.remove-factsheet-requirements-gre-field{
-	color: #0073aa;
-	cursor: pointer;
+.gsdp-dl-remove-campus {
+	color: #b32d2e;
+	text-decoration: underline;
+	min-height: 24px;
 }
 
-.remove-factsheet-requirements-gre-field:hover{
-	color: #00a0d2;
+.gsdp-dl-none {
+	margin: 16px 0 0;
 }
 
-.remove-factsheet-gscontacts-field{
-
-	color: #0073aa;
-	cursor: pointer;
-
+/* Factsheet list column. */
+.column-gsdp_deadlines {
+	width: 11rem;
 }
 
-.remove-factsheet-gscontacts-field:hover{
-	color: #0073aa;
+.gsdp-dl-state--review {
+	color: #8a2424;
+	font-weight: 600;
 }
 
-	/* Restricted contributor: disable title, permalink, Program Names, Degree Types */
-	body.gsdp-restricted-contributor #titlewrap input#title {
-		pointer-events: none;
-		background-color: #f0f0f0;
-		color: #666;
-		cursor: not-allowed;
+.gsdp-dl-state--ok {
+	color: #1d2327;
+}
+
+.gsdp-dl-source,
+.gsdp-dl-codes {
+	color: #50575e;
+	font-size: 12px;
+}
+
+/* ---------- Text blocks ---------- */
+
+.gsdp-textarea-label {
+	margin-top: 8px;
+	font-size: 14px;
+}
+
+#factsheet-secondary .factsheet-primary-input + .factsheet-primary-input {
+	margin-top: 28px;
+}
+
+/* ---------- Locked editors ---------- */
+
+body.gsdp-locked-editor #titlediv,
+body.gsdp-locked-editor #edit-slug-box {
+	display: none;
+}
+
+.gsdp-locked-title {
+	margin: 0 0 4px;
+	font-size: 1.6em;
+}
+
+.gsdp-locked-permalink {
+	margin-top: 0;
+	color: #50575e;
+}
+
+.gsdp-locked-intro {
+	margin-top: 0;
+	color: #50575e;
+}
+
+.gsdp-locked-summary {
+	margin: 0;
+}
+
+.gsdp-locked-summary dt {
+	margin-top: 10px;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.gsdp-locked-summary dd {
+	margin: 0;
+	font-weight: 600;
+}
+
+/* Team panel stays read-only for non-administrators. */
+body.gsdp-eam-disabled #gsdp-team-members {
+	pointer-events: none;
+	opacity: 0.5;
+}
+
+/* ---------- Save summary ---------- */
+
+.gsdp-save-errors ul {
+	margin: 4px 0 8px 18px;
+	list-style: disc;
+}
+
+.gsdp-save-errors:focus {
+	outline: 2px solid #2271b1;
+	outline-offset: 1px;
+}
+
+/* ---------- Small screens: stack table rows into labeled cards ---------- */
+
+@media screen and (max-width: 782px) {
+	.gsdp-table thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
 	}
 
-	body.gsdp-restricted-contributor #edit-slug-box,
-	body.gsdp-restricted-contributor #edit-slug-buttons,
-	body.gsdp-restricted-contributor .edit-slug {
-		pointer-events: none;
-		opacity: 0.5;
-	}
-
-	body.gsdp-restricted-contributor #edit-slug-buttons {
-		display: none;
-	}
-
-	body.gsdp-restricted-contributor #gs-program-namediv {
-		pointer-events: none;
-		opacity: 0.5;
-	}
-
-	body.gsdp-restricted-contributor #gs-program-namediv .inside {
-		background-color: #f0f0f0;
-	}
-
-	body.gsdp-restricted-contributor #gs-program-namediv input,
-	body.gsdp-restricted-contributor #gs-program-namediv select,
-	body.gsdp-restricted-contributor #gs-program-namediv button {
-		cursor: not-allowed;
-	}
-
-	body.gsdp-restricted-contributor #tagsdiv-gs-degree-type {
-		pointer-events: none;
-		opacity: 0.5;
-	}
-
-	body.gsdp-restricted-contributor #tagsdiv-gs-degree-type .inside {
-		background-color: #f0f0f0;
-	}
-
-	body.gsdp-restricted-contributor #tagsdiv-gs-degree-type input,
-	body.gsdp-restricted-contributor #tagsdiv-gs-degree-type select,
-	body.gsdp-restricted-contributor #tagsdiv-gs-degree-type button {
-		cursor: not-allowed;
-	}
-	/* Hide "Add Factsheet" button on list screen for Contributors */
-	body.gsdp-contributor-no-add .page-title-action {
-		display: none;
-	}
-
-	/* EAM / Factsheet Team panel disabled for non-admins */
-	body.gsdp-eam-disabled #gsdp-team-members {
-		pointer-events: none;
-		opacity: 0.5;
-	}
-
-	body.gsdp-eam-disabled #gsdp-team-members .inside {
-		background-color: #f0f0f0;
-	}
-
-	body.gsdp-eam-disabled #gsdp-team-members input,
-	body.gsdp-eam-disabled #gsdp-team-members select,
-	body.gsdp-eam-disabled #gsdp-team-members button {
-		cursor: not-allowed;
-	}
-
-
-@media screen and (max-width: 1200px) {
-
-	.factsheet-float input,
-	.factsheet-int input,
-	.factsheet-bool select {
-		float: right;
-		line-height: 1.3;
-		margin-right: 1em;
+	.gsdp-table,
+	.gsdp-table tbody,
+	.gsdp-table tr,
+	.gsdp-table th,
+	.gsdp-table td {
+		display: block;
 		width: auto;
-		max-width: 55px;
 	}
 
-	.factsheet-label,
-	.factsheet-primary-input label {
-		font-size: 1em;
-		font-weight: 400;
-		color: #333;
-		padding-right: .4em;
-	}
-}
-
-@media screen and (max-width: 1050px) {
-
-	.factsheet-float,
-	.factsheet-int,
-	.factsheet-bool,
-	.factsheet-string {
-		max-width: 400px;
+	.gsdp-table tbody tr {
+		padding: 10px 0;
+		border-top: 1px solid #dcdcde;
 	}
 
-	.factsheet-primary-input {
-		flex-basis: 100%;
-		padding-bottom: 10px;
+	.gsdp-table tbody tr + tr th,
+	.gsdp-table tbody tr + tr td {
+		border-top: 0;
 	}
 
-	input[name="gsdp_degree_shortname"],
-	input[name="gsdp_degree_url"], 
-	input[name="gsdp_application_url"],
-	input[name="gsdp_program_handbook_url"],input[name="gsdp_student_learning_outcome_url"]{
-		width: 100%;
+	.gsdp-table th,
+	.gsdp-table td {
+		padding: 4px 0;
+	}
+
+	.gsdp-table td[data-label]::before {
+		content: attr(data-label);
+		display: block;
+		margin: 0 0 4px;
+		font-weight: 600;
+	}
+
+	.gsdp-row-actions {
+		text-align: left;
+	}
+
+	.gsdp-table input.regular-text {
 		max-width: none;
-		min-width: 200px;
+	}
+
+	.gsdp-campus-grid,
+	.gsdp-group--grid .gsdp-group-fields {
+		grid-template-columns: 1fr;
 	}
 }
