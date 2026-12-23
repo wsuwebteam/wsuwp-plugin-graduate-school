@@ -244,7 +244,12 @@ class WSUWP_Factsheet_Fields_Display {
 		$rejected = self::rejected_values();
 		$invalid = isset( $rejected[ $key ] );
 		echo '<fieldset tabindex="-1" id="' . esc_attr( $key ) . '"' . ( $invalid ? ' aria-invalid="true" aria-describedby="gsdp-certificate-admission-help ' . esc_attr( $key ) . '-error"' : ' aria-describedby="gsdp-certificate-admission-help"' ) . '>';
-		echo '<legend class="gsdp-field-label">Certificate admission</legend><div class="gsdp-choice-cards">';
+		echo '<legend class="gsdp-field-label">Certificate admission</legend>';
+		// An empty stored value is treated as "direct" but was never chosen. Say so, so it gets reviewed.
+		if ( ! $invalid && WSUWP_Factsheet_Data::is_certificate( get_the_ID() ) && '' === (string) get_post_meta( get_the_ID(), 'gsdp_certificate_admission', true ) && 'direct' === $selected ) {
+			echo '<p class="gsdp-certificate-admission-unset notice notice-warning inline"><strong>Not chosen yet.</strong> Until an option is saved, this certificate is treated as "' . esc_html( WSUWP_Factsheet_Format::certificate_admission_label( 'direct' ) ) . '". Choose the correct option and select Update.</p>';
+		}
+		echo '<div class="gsdp-choice-cards">';
 		foreach ( array( 'direct' => 'When applications are open, students use the standard Apply Now button and application page.', 'current-students' => 'Students must already be enrolled in a WSU graduate program to add this certificate.' ) as $value => $help ) {
 			$id = $key . '-' . $value;
 			echo '<label class="gsdp-choice" for="' . esc_attr( $id ) . '"><input type="radio" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" value="' . esc_attr( $value ) . '" ' . checked( $selected, $value, false ) . ' /><span class="gsdp-choice-text"><strong>' . esc_html( WSUWP_Factsheet_Format::certificate_admission_label( $value ) ) . '</strong><span>' . esc_html( $help ) . '</span></span></label>';
@@ -370,7 +375,7 @@ class WSUWP_Factsheet_Fields_Display {
 	private static function form_dates( $dates ) {
 		$months = WSUWP_Factsheet_Format::months();
 		$out    = array( 'show' => isset( $dates['show'] ) ? $dates['show'] : 'program' );
-		foreach ( array( 'program', 'priority' ) as $name ) {
+		foreach ( array( 'program', 'priority', 'international' ) as $name ) {
 			list( $month, $day ) = WSUWP_Factsheet_Deadlines::md_parts( isset( $dates[ $name ] ) ? $dates[ $name ] : '' );
 			$out[ $name . '_month' ] = $month ? $months[ $month ] : '';
 			$out[ $name . '_day' ]   = $day ? (string) $day : '';
@@ -398,15 +403,15 @@ class WSUWP_Factsheet_Fields_Display {
 		echo '<div class="gsdp-dl-field">';
 		echo '<span class="gsdp-dl-label" aria-hidden="true">Program deadline</span>';
 		self::render_md( $prefix, $slug . '-program', $term . ' program deadline', $values, 'program', $errors );
-		echo '<p class="description">The CAS Default Deadline, when applications close. Leave blank if the program doesn\'t admit students in ' . esc_html( $term ) . '.</p>';
+		echo '<p class="description">The CAS Default Deadline, when applications close. It may stay blank for a priority deadline alone or for rolling admission with no closing date. To show nothing for ' . esc_html( $term ) . ', leave every date blank and choose "The program deadline only".</p>';
 		echo '</div>';
 
 		echo '<fieldset class="gsdp-dl-show">';
 		echo '<legend class="gsdp-dl-label">Students see <span class="screen-reader-text">(' . esc_html( $term ) . ')</span></legend>';
 		$choices = array(
 			'program'  => 'The program deadline only',
-			'priority' => 'A priority deadline, then the program deadline',
-			'rolling'  => 'Rolling admission, then "Applications close" with the program deadline',
+			'priority' => 'A priority deadline (and the program deadline, if one is entered)',
+			'rolling'  => 'Rolling admission (and "Applications close" with the program deadline, if one is entered)',
 		);
 		foreach ( $choices as $choice => $label ) {
 			$id = $slug . '-show-' . $choice;
@@ -416,12 +421,18 @@ class WSUWP_Factsheet_Fields_Display {
 				echo '<div class="gsdp-dl-priority"' . ( 'priority' === $show ? '' : ' hidden' ) . '>';
 				echo '<span class="gsdp-dl-sublabel" aria-hidden="true">Priority deadline</span>';
 				self::render_md( $prefix, $slug . '-priority', $term . ' priority deadline', $values, 'priority', $errors );
-				echo '<p class="description">The CAS Display Deadline. It must come before the program deadline.</p>';
+				echo '<p class="description">The CAS Display Deadline. When there is also a program deadline, the priority deadline comes first.</p>';
 				echo '</div>';
 			}
 			echo '</div>';
 		}
 		echo '</fieldset>';
+
+		echo '<div class="gsdp-dl-field gsdp-dl-international">';
+		echo '<span class="gsdp-dl-label" aria-hidden="true">International applicant deadline (optional)</span>';
+		self::render_md( $prefix, $slug . '-international', $term . ' international applicant deadline', $values, 'international', $errors );
+		echo '<p class="description">Only when international applicants have an earlier or different deadline. It shows below the other ' . esc_html( $term ) . ' dates on every campus.</p>';
+		echo '</div>';
 
 		$rows = isset( $values['campuses'] ) && is_array( $values['campuses'] ) ? array_values( $values['campuses'] ) : array();
 		if ( count( $campuses ) > 1 || ! empty( $rows ) ) {

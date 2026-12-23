@@ -282,7 +282,7 @@
 			}
 		});
 
-		// A visible priority deadline needs a date, and needs a program deadline beside it.
+		// A visible priority deadline needs a date when a program deadline is entered. A priority deadline may stand alone.
 		$(".gsdp-dl-terms .gsdp-dl-priority:visible").each(function () {
 			var month = $(this).find(".gsdp-deadline-month");
 			var scope = $(this).closest(".gsdp-dl-campus-dates, .gsdp-dl-term");
@@ -293,9 +293,6 @@
 			if ("" === month.val() && "" !== program.val()) {
 				setError(month, "Choose the priority deadline, or choose another option under Students see.");
 				problems.push({ id: month.attr("id"), label: fieldLabel(month).replace(/ month$/, ""), message: "Choose the priority deadline, or choose another option under Students see." });
-			} else if ("" !== month.val() && "" === program.val()) {
-				setError(program, "Choose the program deadline too.");
-				problems.push({ id: program.attr("id"), label: fieldLabel(program).replace(/ month$/, ""), message: "Choose the program deadline too." });
 			}
 		});
 
