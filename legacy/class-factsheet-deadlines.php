@@ -7,9 +7,11 @@
  *     array(
  *         'terms'     => array(
  *             'Fall' => array(
- *                 'program'  => '04-15',      // CAS Default Deadline (MM-DD). Required for the term to show.
+ *                 'program'  => '04-15',      // CAS Default Deadline (MM-DD). Required when show is program;
+ *                                             // optional for priority (priority date alone) and rolling (no closing date).
  *                 'show'     => 'priority',   // program | priority | rolling (CAS "Display Deadline as").
  *                 'priority' => '01-10',      // Only when show is priority.
+ *                 'international' => '12-15', // Optional separate deadline for international applicants (term level).
  *                 'campuses' => array(        // Only campuses that differ.
  *                     'Tri-Cities' => array( 'mode' => 'closed' ),
  *                     'Vancouver'  => array( 'mode' => 'dates', 'program' => '04-15', 'show' => 'program' ),
@@ -157,13 +159,14 @@ class WSUWP_Factsheet_Deadlines {
 	 * @param string $where   Words for messages, for example "Fall" or "Fall at Tri-Cities".
 	 * @param string $id      Editor ID prefix for links from the error summary.
 	 * @param array  $errors  Collected errors.
-	 * @param bool   $require Program deadline required.
-	 * @return array|null Clean dates, or null when blank.
+	 * @param bool   $require Dates required (campus differences): a blank set is an error, not an omitted term.
+	 * @return array|null Clean dates, or null when blank or invalid.
 	 */
 	private static function read_dates( $input, $where, $id, &$errors, $require ) {
-		$program  = self::read_date( $input, 'program' );
-		$show     = isset( $input['show'] ) && in_array( $input['show'], self::SHOW, true ) ? $input['show'] : 'program';
-		$priority = self::read_date( $input, 'priority' );
+		$program       = self::read_date( $input, 'program' );
+		$show          = isset( $input['show'] ) && in_array( $input['show'], self::SHOW, true ) ? $input['show'] : 'program';
+		$priority      = 'priority' === $show ? self::read_date( $input, 'priority' ) : '';
+		$international = self::read_date( $input, 'international' );
 
 		if ( null === $program ) {
 			$errors[] = array(
@@ -172,9 +175,34 @@ class WSUWP_Factsheet_Deadlines {
 			);
 			return null;
 		}
-		if ( '' === $program ) {
-			$has_priority = ( 'priority' === $show && '' !== (string) $priority );
-			if ( $require || $has_priority ) {
+		if ( null === $priority ) {
+			$errors[] = array(
+				'text'   => 'Choose both a month and a real day for the ' . $where . ' priority deadline.',
+				'target' => $id . '-priority-month',
+			);
+			return null;
+		}
+		if ( null === $international ) {
+			$errors[] = array(
+				'text'   => 'Choose both a month and a real day for the ' . $where . ' international applicant deadline.',
+				'target' => $id . '-international-month',
+			);
+			return null;
+		}
+		$has_extra = '' !== $international;
+
+		if ( 'priority' === $show && '' === $priority ) {
+			if ( '' === $program && ! $require && ! $has_extra ) {
+				return null; // Blank term.
+			}
+			$errors[] = array(
+				'text'   => 'Choose the ' . $where . ' priority deadline, or choose another option under "Students see".',
+				'target' => $id . '-priority-month',
+			);
+			return null;
+		}
+		if ( 'program' === $show && '' === $program ) {
+			if ( $require || $has_extra ) {
 				$errors[] = array(
 					'text'   => 'Choose the ' . $where . ' program deadline (the CAS Default Deadline)' . ( $require ? '.' : ', or clear the ' . $where . ' dates.' ),
 					'target' => $id . '-program-month',
@@ -182,23 +210,21 @@ class WSUWP_Factsheet_Deadlines {
 			}
 			return null;
 		}
+		// Rolling admission needs no date: the program deadline, when given, is when applications close.
+		// A priority deadline may stand alone: the program deadline is then optional.
 		$clean = array(
 			'program' => $program,
 			'show'    => $show,
 		);
 		if ( 'priority' === $show ) {
-			if ( null === $priority || '' === $priority ) {
-				$errors[] = array(
-					'text'   => ( null === $priority ? 'Choose both a month and a real day for the ' : 'Choose the ' ) . $where . ' priority deadline, or choose another option under "Students see".',
-					'target' => $id . '-priority-month',
-				);
-				return null;
-			}
 			if ( $priority === $program ) {
 				$clean['show'] = 'program';
 			} else {
 				$clean['priority'] = $priority;
 			}
+		}
+		if ( $has_extra ) {
+			$clean['international'] = $international;
 		}
 		return $clean;
 	}
@@ -236,12 +262,13 @@ class WSUWP_Factsheet_Deadlines {
 			}
 			$row   = $terms[ $term ];
 			$slug  = 'gsdp-dl-' . strtolower( $term );
-			$dates = self::read_dates( $row, $term, $slug, $errors, false );
-			$rows  = isset( $row['campuses'] ) && is_array( $row['campuses'] ) ? $row['campuses'] : array();
+			$before = count( $errors );
+			$dates  = self::read_dates( $row, $term, $slug, $errors, false );
+			$rows   = isset( $row['campuses'] ) && is_array( $row['campuses'] ) ? $row['campuses'] : array();
 			if ( null === $dates ) {
-				if ( '' === (string) self::read_date( $row, 'program' ) && self::campus_rows_have_content( $rows ) ) {
+				if ( count( $errors ) === $before && self::campus_rows_have_content( $rows ) ) {
 					$errors[] = array(
-						'text'   => 'Choose the ' . $term . ' program deadline before adding campus differences, or remove them.',
+						'text'   => 'Choose the ' . $term . ' deadlines before adding campus differences, or remove them.',
 						'target' => $slug . '-program-month',
 					);
 				}
@@ -368,34 +395,57 @@ class WSUWP_Factsheet_Deadlines {
 	 * @param array $dates Dates.
 	 * @return array List of array( label, value ).
 	 */
-	public static function parts( $dates ) {
-		$program = self::md_display( $dates['program'] );
+	public static function parts( $dates, $international = null ) {
+		$program       = isset( $dates['program'] ) ? self::md_display( $dates['program'] ) : '';
+		$international = null === $international ? ( isset( $dates['international'] ) ? $dates['international'] : '' ) : $international;
+		$parts         = array();
 		if ( 'rolling' === $dates['show'] ) {
-			return array(
-				array(
-					'label'  => '',
-					'value'  => 'Rolling admission',
-					'policy' => true,   // A policy, not a date: styled like text, not like a date.
-				),
-				array(
+			$parts[] = array(
+				'label'  => '',
+				'value'  => 'Rolling admission',
+				'policy' => true,   // A policy, not a date: styled like text, not like a date.
+			);
+			if ( '' !== $program ) {
+				$parts[] = array(
 					'label' => 'Applications close',
 					'value' => $program,
 					'colon' => false,   // "Applications close September 1" reads as a sentence.
-				),
-			);
+				);
+			}
+		} else {
+			if ( 'priority' === $dates['show'] && ! empty( $dates['priority'] ) ) {
+				$parts[] = array(
+					'label' => 'Priority deadline',
+					'value' => self::md_display( $dates['priority'] ),
+				);
+			}
+			if ( '' !== $program ) {
+				$parts[] = array(
+					'label' => 'Program deadline',
+					'value' => $program,
+				);
+			}
 		}
-		$parts = array();
-		if ( 'priority' === $dates['show'] && ! empty( $dates['priority'] ) ) {
+		if ( is_string( $international ) && '' !== $international ) {
 			$parts[] = array(
-				'label' => 'Priority deadline',
-				'value' => self::md_display( $dates['priority'] ),
+				'label' => 'International applicant deadline',
+				'value' => self::md_display( $international ),
 			);
 		}
-		$parts[] = array(
-			'label' => 'Program deadline',
-			'value' => $program,
-		);
 		return $parts;
+	}
+
+	/**
+	 * Whether a stored term shows anything: a program deadline, a priority deadline, or rolling admission.
+	 *
+	 * @param array $dates Stored term.
+	 * @return bool
+	 */
+	public static function term_has_dates( $dates ) {
+		if ( ! is_array( $dates ) || ! isset( $dates['show'] ) ) {
+			return false;
+		}
+		return ! empty( $dates['program'] ) || 'rolling' === $dates['show'] || ( 'priority' === $dates['show'] && ! empty( $dates['priority'] ) );
 	}
 
 	/**
@@ -422,7 +472,7 @@ class WSUWP_Factsheet_Deadlines {
 		$campuses = array_values( array_filter( (array) $campuses, 'is_string' ) );
 		$items    = array();
 		foreach ( self::TERMS as $term ) {
-			if ( empty( $structure['terms'][ $term ] ) || empty( $structure['terms'][ $term ]['program'] ) ) {
+			if ( empty( $structure['terms'][ $term ] ) || ! self::term_has_dates( $structure['terms'][ $term ] ) ) {
 				continue;
 			}
 			$base        = $structure['terms'][ $term ];
@@ -443,7 +493,7 @@ class WSUWP_Factsheet_Deadlines {
 						continue;
 					}
 					$dates = ( $difference && 'dates' === $difference['mode'] ) ? $difference : $base;
-					$parts = self::parts( $dates );
+					$parts = self::parts( $dates, isset( $base['international'] ) ? $base['international'] : '' );
 					$key   = self::key( $parts );
 					if ( ! isset( $variants[ $key ] ) ) {
 						$variants[ $key ] = array(
@@ -540,7 +590,8 @@ class WSUWP_Factsheet_Deadlines {
 				return $groups;
 			}
 			$parts = $group['blocks'][0]['parts'];
-			if ( 2 !== count( $parts ) || empty( $parts[0]['policy'] ) ) {
+			// Only a real closing date may be summarized under "Applications close" (not, for example, an international date).
+			if ( 2 !== count( $parts ) || empty( $parts[0]['policy'] ) || 'Applications close' !== $parts[1]['label'] ) {
 				return $groups;
 			}
 			$rows[] = array(
