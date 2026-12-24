@@ -429,10 +429,7 @@ class Shortcode {
 				'masters' => array( 'text' => 'M', 'class' => 'masters', 'label' => 'Masters' ),
 				'professional-masters' => array( 'text' => 'PM', 'class' => 'professional-masters', 'label' => 'Professional Masters' ),
 				'masters-4plus1' => array( 'text' => '4+1', 'class' => 'masters-entry', 'label' => '4+1 Entry' ),
-				'graduate-certificate' => array( 'text' => 'GC', 'class' => 'graduate-cert', 'label' => 'Graduate Certificate' ),
-				'graduate-certificate-direct' => array( 'text' => 'Accepting applications', 'class' => 'graduate-cert-direct', 'label' => 'Accepting applications' ),
-				'graduate-certificate-closed' => array( 'text' => 'Not accepting applications', 'class' => 'graduate-cert-closed', 'label' => 'Not accepting applications' ),
-				'graduate-certificate-current' => array( 'text' => 'Current WSU graduate students only', 'class' => 'graduate-cert-current', 'label' => 'Current WSU graduate students only' ),
+				'graduate-certificate' => array( 'text' => 'GC', 'class' => 'graduate-cert', 'label' => 'Graduate Certificate' ),
 				'global-campus' => array( 'text' => 'G', 'class' => 'global-campus', 'label' => 'Global Campus' ),
 				'administrator-credentials' => array( 'text' => 'C', 'class' => 'credential', 'label' => 'Administrator Credentials' ),
 			),

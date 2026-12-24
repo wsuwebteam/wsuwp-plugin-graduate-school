@@ -231,6 +231,7 @@ class WSUWP_Factsheet_Fields_Display {
 		}
 		echo '</div>';
 		$current = WSUWP_Factsheet_Format::accepting_public_text( WSUWP_Factsheet_Format::public_accepting_state( WSUWP_Factsheet_Format::accepting_state( $selected ), $audience ) );
+		echo '<p class="description">Choose No when applications are closed for the current admission cycle, for example after the CAS deadline. If a program has paused admission, the Graduate School turns off Include in programs list instead.</p>';
 		echo '<p class="gsdp-preview" id="gsdp-students-will-see" aria-live="polite"><span class="gsdp-preview-label">Students will see:</span> <span id="gsdp-students-will-see-text">' . esc_html( $current ) . '</span></p>';
 		if ( $invalid ) {
 			echo '<p class="gsdp-field-error" id="' . esc_attr( $key ) . '-error">Not saved. Choose Yes, No, or 4+1.</p>';
