@@ -280,43 +280,6 @@ html {
     background: linear-gradient(135deg, #00747d 0%, #00646d 100%);
 }
 
-/* Certificate for current WSU graduate students: same color, outlined, so it reads as a kind of certificate. */
-.wsu-badge.graduate-cert-current {
-    background: #fff;
-    color: #00646d;
-    border: 2px solid #00707a;
-    box-sizing: border-box;
-}
-
-.wsu-badge.graduate-cert-current,
-.wsu-badge.graduate-cert-direct,
-.wsu-badge.graduate-cert-closed {
-    width: auto;
-    max-width: 100%;
-    height: auto;
-    min-height: 26px;
-    padding: 4px 8px;
-    border-radius: 4px;
-    background: #fff;
-    color: #00646d;
-    border: 1px solid #00707a;
-    box-sizing: border-box;
-    line-height: 1.4;
-    text-align: left;
-    flex-shrink: 1;
-}
-
-.wsu-badge.graduate-cert-current,
-.wsu-badge.graduate-cert-direct,
-.wsu-badge.graduate-cert-closed {
-    font-size: 0.75rem;
-}
-
-.wsu-badge.graduate-cert-closed {
-    color: #50575e;
-    border-color: #767676;
-}
-
 .wsu-badge.credential {
     background: linear-gradient(135deg, #0a5f8d 0%, #084c71 100%);
 }
@@ -646,17 +609,6 @@ html {
     gap: 6px;
     margin-left: auto;
     flex-wrap: nowrap;
-}
-
-.wsu-degree-item--certificate .wsu-degree-row {
-    flex-wrap: wrap;
-}
-
-.wsu-degree-item--certificate .wsu-degree-badges {
-    display: flex;
-    flex-wrap: wrap;
-    max-width: 100%;
-    margin-left: 0;
 }
 
 .wsu-degree-item:hover {

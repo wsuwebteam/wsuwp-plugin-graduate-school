@@ -3,7 +3,7 @@
  * Plugin Name: WSUWP Graduate School Plugin
  * Plugin URI: https://github.com/wsuwebteam/wsuwp-plugin-graduate-school
  * Description: Graduate program factsheets, application guidance, and searchable degree listings for the WSU Graduate School.
- * Version: 1.5.8
+ * Version: 1.5.9
  * Requires PHP: 7.3
  * Author: WSU Graduate School
  * Author URI: https://gradschool.wsu.edu/
@@ -17,7 +17,7 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
-define( 'WSUWPPLUGINGRADUATEVERSION', '1.5.8' );
+define( 'WSUWPPLUGINGRADUATEVERSION', '1.5.9' );
 
 add_action( 'after_setup_theme', 'wsuwp_plugin_graduate_init' );
 

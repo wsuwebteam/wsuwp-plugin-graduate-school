@@ -96,7 +96,7 @@ class WSUWP_Factsheet_Format {
 			return 'Open to current WSU graduate students only';
 		}
 		if ( 'no' === $state ) {
-			return 'Not currently accepting applications';
+			return 'Applications closed for this admission cycle';
 		}
 		if ( 'accelerated' === $state ) {
 			return 'Open only to current WSU undergraduates as part of an accelerated master\'s program';

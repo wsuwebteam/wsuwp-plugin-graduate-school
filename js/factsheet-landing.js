@@ -23,10 +23,7 @@
     const BADGE_MAP = {
         'doctorate': { text: 'D', class: 'doctorate', label: 'Doctorate' },
         'masters': { text: 'M', class: 'masters', label: 'Masters' },
-        'graduate-certificate': { text: 'GC', class: 'graduate-cert', label: 'Graduate Certificate' },
-        'graduate-certificate-direct': { text: 'Accepting applications', class: 'graduate-cert-direct', label: 'Accepting applications' },
-        'graduate-certificate-closed': { text: 'Not accepting applications', class: 'graduate-cert-closed', label: 'Not accepting applications' },
-        'graduate-certificate-current': { text: 'Current WSU graduate students only', class: 'graduate-cert-current', label: 'Current WSU graduate students only' },
+        'graduate-certificate': { text: 'GC', class: 'graduate-cert', label: 'Graduate Certificate' },
         'administrator-credentials': { text: 'C', class: 'credential', label: 'Administrator Credentials' },
         'professional-masters': { text: 'PM', class: 'professional-masters', label: 'Professional Masters' },
         'masters-4plus1': { text: '4+1', class: 'masters-entry', label: '4+1 Entry' },

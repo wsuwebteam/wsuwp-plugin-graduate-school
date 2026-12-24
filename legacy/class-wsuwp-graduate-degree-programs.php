@@ -616,7 +616,7 @@ class WSUWP_Graduate_Degree_Programs {
 			}
 		}
 		if ( 'no' === $state ) {
-			echo '<dt>Application guidance</dt><dd>Not currently accepting applications.';
+			echo '<dt>Application guidance</dt><dd>Applications closed for this admission cycle.';
 			echo $has_contacts ? ' A program contact action is shown.</dd>' : ' No program contact is configured.</dd>';
 		} elseif ( 'accelerated' === $state ) {
 			echo '<dt>4+1 next step</dt><dd><a href="' . esc_url( WSUWP_Factsheet_Format::accelerated_link_url() ) . '">4+1 application information</a></dd>';
